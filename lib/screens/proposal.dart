@@ -10,6 +10,7 @@ import '../proposal_pdf.dart';
 import '../scene3d/scene_model.dart';
 import '../scene3d/scene_view.dart';
 import '../services.dart';
+import '../domain/load_sizing.dart';
 import '../widgets/proposal_sections.dart';
 
 class ProposalScreen extends StatefulWidget {
@@ -248,6 +249,32 @@ class _ProposalScreenState extends State<ProposalScreen> {
                         ],
                       ),
                     ),
+                    if (p.consumptionMode == ConsumptionMode.loads &&
+                        p.loads.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Glass(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Label('cuadro de cargas'),
+                            const SizedBox(height: 8),
+                            for (final item in p.loads)
+                              KV(
+                                item.name,
+                                '${item.quantity} x ${item.watts.round()} W',
+                              ),
+                            KV('Energia diaria',
+                                '${LoadSizing.dailyWh(p.loads).round()} Wh'),
+                            KV('Carga instalada',
+                                '${LoadSizing.installedKw(p.loads).toStringAsFixed(2)} kW'),
+                            KV(
+                              'Demanda maxima',
+                              '${LoadSizing.demandKw(p.loads, simultaneity: p.simultaneity).toStringAsFixed(2)} kW',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     Glass(
                       child: Column(children: [

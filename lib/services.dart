@@ -5,6 +5,7 @@ export 'domain/area_capture.dart';
 export 'domain/finance.dart';
 export 'domain/geo.dart';
 export 'domain/layout.dart';
+export 'domain/load_sizing.dart';
 export 'domain/outline_editor.dart';
 export 'domain/locale_config.dart';
 export 'domain/production.dart';

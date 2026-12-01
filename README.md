@@ -108,7 +108,7 @@ Flujo completo: **Proyectos → Cliente → Medir → Diseñar → Números → 
 | Pantalla | Qué funciona de verdad |
 |---|---|
 | Proyectos | Lista con estados. Dos proyectos de ejemplo precargados. |
-| Nuevo proyecto | Cliente, dirección, consumo anual y tarifa. |
+| Nuevo proyecto | Cliente, dirección, tarifa en COP y consumo: recibo anual o cuadro de cargas. |
 | Medición | Lienzo en metros. Se parte de un rectángulo o de vértices a mano, y después se mueven, se insertan, se borran, se desplaza y se gira la figura. El área en planta, inclinada y útil, y el largo de cada lado, cambian mientras se arrastra. |
 | Diseño | Empaquetado automático de módulos con el algoritmo real, catálogo de 4 paneles, retiro al borde y orientación ajustables. Recalcula en vivo. |
 | Números | Producción mes a mes (Erbs + Liu & Jordan), comparada con el consumo. Payback, VPN y TIR con supuestos editables. |

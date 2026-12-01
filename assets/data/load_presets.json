@@ -1,0 +1,58 @@
+[
+  {
+    "id": "led",
+    "name": "Bombillo LED",
+    "watts": 10,
+    "hoursPerDay": 5,
+    "daysPerWeek": 7,
+    "source": "sin verificar"
+  },
+  {
+    "id": "tv",
+    "name": "Televisor",
+    "watts": 80,
+    "hoursPerDay": 4,
+    "daysPerWeek": 7,
+    "source": "sin verificar"
+  },
+  {
+    "id": "fridge",
+    "name": "Nevera",
+    "watts": 150,
+    "hoursPerDay": 8,
+    "daysPerWeek": 7,
+    "source": "sin verificar"
+  },
+  {
+    "id": "ac",
+    "name": "Aire acondicionado",
+    "watts": 1200,
+    "hoursPerDay": 6,
+    "daysPerWeek": 7,
+    "source": "sin verificar"
+  },
+  {
+    "id": "fan",
+    "name": "Ventilador",
+    "watts": 60,
+    "hoursPerDay": 8,
+    "daysPerWeek": 7,
+    "source": "sin verificar"
+  },
+  {
+    "id": "washer",
+    "name": "Lavadora",
+    "watts": 500,
+    "hoursPerDay": 1,
+    "daysPerWeek": 3,
+    "source": "sin verificar"
+  },
+  {
+    "id": "pc",
+    "name": "Computador",
+    "watts": 80,
+    "hoursPerDay": 8,
+    "daysPerWeek": 5,
+    "source": "sin verificar"
+  }
+]

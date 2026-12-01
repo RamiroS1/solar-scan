@@ -13,6 +13,29 @@ enum CaptureMode { lidar, photogrammetry, satellite }
 /// Modo de captura del contorno del techo.
 enum RoofDrawMode { freehand, rectangle }
 
+/// Recibo anual, o lista de equipos.
+enum ConsumptionMode { bill, loads }
+
+class LoadItem {
+  final String id;
+  String name;
+  int quantity;
+  double watts;
+  double hoursPerDay;
+  double daysPerWeek;
+  String source;
+
+  LoadItem({
+    required this.id,
+    required this.name,
+    this.quantity = 1,
+    required this.watts,
+    required this.hoursPerDay,
+    this.daysPerWeek = 7,
+    this.source = 'sin verificar',
+  });
+}
+
 class PanelModule {
   final String id;
   final String brand;
@@ -252,6 +275,12 @@ class Project {
   List<PanelPlacement> panels;
   PanelModule module;
   double annualConsumptionKwh;
+  ConsumptionMode consumptionMode;
+  List<LoadItem> loads;
+  /// 1 = toda la carga podría coincidir. Lo baja el instalador; no es norma.
+  double simultaneity;
+  /// Tope de paneles pedido a mano. Null = los que quepan.
+  int? panelCap;
   ProjectStatus status;
   FinancialInputs finance;
   DateTime createdAt;
@@ -277,6 +306,10 @@ class Project {
     List<PanelPlacement>? panels,
     this.module = PanelModule.trina450,
     this.annualConsumptionKwh = 18576,
+    this.consumptionMode = ConsumptionMode.bill,
+    List<LoadItem>? loads,
+    this.simultaneity = 1,
+    this.panelCap,
     this.status = ProjectStatus.draft,
     FinancialInputs? finance,
     DateTime? createdAt,
@@ -287,6 +320,7 @@ class Project {
     this.solarSite,
   })  : facets = facets ?? [],
         panels = panels ?? [],
+        loads = loads ?? [],
         finance = finance ?? FinancialInputs(),
         system = system ?? SystemConfiguration(),
         createdAt = createdAt ?? DateTime.now();
