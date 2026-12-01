@@ -1,43 +1,74 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core.dart';
-import '../domain/area_capture.dart';
-import '../domain/sizing.dart';
 import '../models.dart';
 import '../painters.dart';
 import '../services.dart';
 import '../widgets/proposal_sections.dart';
 import 'design.dart';
 
-/// Captura del faldon. Soporta dibujo libre o rectangulo por dimensiones,
-/// con retroalimentacion de area objetivo.
+/// Captura del faldón. El contorno se dibuja y después se edita: vértices,
+/// figura completa y obstáculos usan [OutlineEditor].
 class CaptureScreen extends StatefulWidget {
   const CaptureScreen({super.key});
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
 }
 
+class _Drag {
+  final OutlineEditor editor;
+  final OutlineHit hit;
+  Offset lastMeters;
+  bool moved = false;
+  _Drag(this.editor, this.hit, this.lastMeters);
+}
+
 class _CaptureScreenState extends State<CaptureScreen> {
-  final List<Offset> _outline = [];
-  final List<Obstacle> _obstacles = [];
-  final List<Offset> _pending = [];
-  bool _drawingObstacle = false;
+  final _roof = OutlineEditor();
+  final List<OutlineEditor> _obstacles = [];
+  final _draft = OutlineEditor();
+  OutlineEditor? _active;
+
+  bool _editingRoof = false;
+  bool _placingObstacle = false;
+  bool _hadPanels = false;
 
   double _tilt = 20;
   double _azimuth = 180;
   double _pxPerM = 11;
+  double _spin = 0;
   RoofDrawMode _drawMode = RoofDrawMode.rectangle;
 
   final _widthCtrl = TextEditingController(text: '15');
   final _heightCtrl = TextEditingController(text: '12');
   final _targetCtrl = TextEditingController();
+  final _rotateCtrl = TextEditingController();
+  final _edgeCtrl = TextEditingController();
 
   Size _canvasSize = Size.zero;
   Offset get _origin => Offset(_canvasSize.width / 2, _canvasSize.height / 2);
 
+  _Drag? _drag;
+  Timer? _hold;
+  bool _holdFired = false;
+
+  OutlineEditor get _focus => _active ?? _roof;
+
+  Offset? get _selectedPoint {
+    final editor = _focus;
+    final index = editor.selectedVertex;
+    if (index == null || index < 0 || index >= editor.vertices.length) {
+      return null;
+    }
+    return editor.vertices[index];
+  }
+
   @override
   void initState() {
     super.initState();
+    _roof.snapStep = 0.5;
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrapFromProject());
   }
 
@@ -46,6 +77,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     if (p == null) return;
 
     _drawMode = p.drawMode;
+    _hadPanels = p.panels.isNotEmpty;
     if (p.targetAreaM2 != null) {
       _targetCtrl.text = p.targetAreaM2!.round().toString();
     } else {
@@ -58,22 +90,35 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
     if (p.facets.isNotEmpty) {
       final f = p.facets.first;
-      _outline.addAll(f.outline);
-      _obstacles.addAll(f.obstacles);
+      _roof.vertices
+        ..clear()
+        ..addAll(f.outline);
+      _obstacles
+        ..clear()
+        ..addAll(f.obstacles.map((o) {
+          final editor = OutlineEditor(o.outline)..snapStep = _roof.snapStep;
+          return editor;
+        }));
       _tilt = f.tiltDeg;
       _azimuth = f.azimuthDeg;
+      _editingRoof = f.outline.length >= 3;
       _syncRectangleFieldsFromOutline();
     } else if (_drawMode == RoofDrawMode.rectangle) {
-      _applyRectangleFromFields();
+      _applyRectangleFromFields(record: false);
+    } else {
+      _editingRoof = false;
     }
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _hold?.cancel();
     _widthCtrl.dispose();
     _heightCtrl.dispose();
     _targetCtrl.dispose();
+    _rotateCtrl.dispose();
+    _edgeCtrl.dispose();
     super.dispose();
   }
 
@@ -82,9 +127,22 @@ class _CaptureScreenState extends State<CaptureScreen> {
         (_origin.dy - local.dy) / _pxPerM,
       );
 
-  double get _planArea => Geo.polygonArea(_outline);
+  Offset _toScreen(Offset meters) =>
+      _origin + Offset(meters.dx * _pxPerM, -meters.dy * _pxPerM);
+
+  OutlinePointer get _pointer => OutlinePointer(
+        toMeters: _toMeters,
+        radiusMeters: () => 44 / _pxPerM,
+      );
+
+  bool get _placingRoof => !_editingRoof && !_placingObstacle;
+
+  double get _planArea => _roof.area;
   double get _realArea => Geo.slopedArea(_planArea, _tilt);
-  double get _perimeter => Geo.perimeter(_outline);
+  double get _usableArea {
+    final facet = _facet();
+    return Geo.usableArea(facet);
+  }
 
   double? get _targetArea {
     final v = double.tryParse(_targetCtrl.text.replaceAll(',', '.'));
@@ -96,21 +154,56 @@ class _CaptureScreenState extends State<CaptureScreen> {
         targetSlopedM2: _targetArea,
       );
 
+  RoofFacet _facet() => RoofFacet(
+        id: 'preview',
+        name: 'Faldon',
+        outline: List.of(_roof.vertices),
+        tiltDeg: _tilt,
+        azimuthDeg: _azimuth,
+        obstacles: [
+          for (final o in _obstacles)
+            Obstacle(
+              id: 'o${_obstacles.indexOf(o)}',
+              label: 'Obstaculo',
+              outline: List.of(o.vertices),
+            ),
+          if (_draft.vertices.length >= 3)
+            Obstacle(id: 'tmp', label: 'tmp', outline: List.of(_draft.vertices)),
+        ],
+      );
+
+  void _setSnap(double? step) {
+    setState(() {
+      _roof.snapStep = step;
+      for (final o in _obstacles) {
+        o.snapStep = step;
+      }
+      _draft.snapStep = step;
+    });
+  }
+
   void _syncRectangleFieldsFromOutline() {
-    if (_outline.length != 4) return;
-    final (minB, maxB) = Geo.bounds(_outline);
+    if (_roof.vertices.length != 4) return;
+    final (minB, maxB) = Geo.bounds(_roof.vertices);
     _widthCtrl.text = (maxB.dx - minB.dx).abs().toStringAsFixed(1);
     _heightCtrl.text = (maxB.dy - minB.dy).abs().toStringAsFixed(1);
   }
 
-  void _applyRectangleFromFields() {
+  void _applyRectangleFromFields({bool record = true}) {
     final w = double.tryParse(_widthCtrl.text.replaceAll(',', '.'));
     final h = double.tryParse(_heightCtrl.text.replaceAll(',', '.'));
     if (w == null || h == null || w <= 0 || h <= 0) return;
+    final next = AreaCapture.rectangleOutline(widthM: w, heightM: h);
     setState(() {
-      _outline
-        ..clear()
-        ..addAll(AreaCapture.rectangleOutline(widthM: w, heightM: h));
+      if (record && _roof.vertices.isNotEmpty) {
+        _roof.replace(next);
+      } else {
+        _roof.vertices
+          ..clear()
+          ..addAll(next);
+      }
+      _editingRoof = true;
+      _active = _roof;
     });
   }
 
@@ -128,38 +221,165 @@ class _CaptureScreenState extends State<CaptureScreen> {
     if (p != null) p.targetAreaM2 = target;
   }
 
-  void _tap(Offset local) {
-    if (_drawMode == RoofDrawMode.rectangle && !_drawingObstacle) return;
-    setState(() {
-      final m = Geo.snap(_toMeters(local), step: 0.5);
-      if (_drawingObstacle) {
-        _pending.add(m);
-      } else {
-        _outline.add(m);
+  _Drag? _pick(Offset local) {
+    final ranked = <_Drag>[];
+    void add(OutlineEditor editor) {
+      if (editor.vertices.isEmpty) return;
+      final hit = _pointer.hit(local, editor.vertices);
+      if (hit.kind == OutlineHitKind.none) return;
+      ranked.add(_Drag(editor, hit, _toMeters(local)));
+    }
+
+    if (_placingObstacle) add(_draft);
+    for (final obstacle in _obstacles) {
+      add(obstacle);
+    }
+    if (!_placingRoof) add(_roof);
+    if (ranked.isEmpty) return null;
+
+    int rank(OutlineHitKind kind) => switch (kind) {
+          OutlineHitKind.vertex => 0,
+          OutlineHitKind.midpoint => 1,
+          OutlineHitKind.interior => 2,
+          OutlineHitKind.none => 3,
+        };
+
+    ranked.sort((a, b) {
+      final byKind = rank(a.hit.kind).compareTo(rank(b.hit.kind));
+      if (byKind != 0) return byKind;
+      if (a.hit.isInterior && b.hit.isInterior) {
+        return a.editor.area.compareTo(b.editor.area);
+      }
+      final da = _distanceToHit(a.editor, a.hit, a.lastMeters);
+      final db = _distanceToHit(b.editor, b.hit, b.lastMeters);
+      return da.compareTo(db);
+    });
+    return ranked.first;
+  }
+
+  double _distanceToHit(OutlineEditor editor, OutlineHit hit, Offset point) {
+    if (hit.isVertex) return (editor.vertices[hit.index] - point).distance;
+    if (hit.isMidpoint) {
+      final a = editor.vertices[hit.index];
+      final b = editor.vertices[(hit.index + 1) % editor.vertices.length];
+      final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
+      return (mid - point).distance;
+    }
+    return double.infinity;
+  }
+
+  void _pointerDown(Offset local) {
+    _hold?.cancel();
+    _holdFired = false;
+    final hit = _pick(local);
+    _drag = hit ?? _Drag(_placingObstacle ? _draft : _roof, OutlineHit.none, _toMeters(local));
+    _hold = Timer(const Duration(milliseconds: 450), () {
+      final drag = _drag;
+      if (drag == null || drag.moved || !drag.hit.isVertex) return;
+      if (drag.editor.deleteVertex(drag.hit.index)) {
+        _holdFired = true;
+        _active = drag.editor;
+        setState(() {});
       }
     });
   }
 
-  void _undo() => setState(() {
-        if (_drawingObstacle && _pending.isNotEmpty) {
-          _pending.removeLast();
-        } else if (_outline.isNotEmpty) {
-          _outline.removeLast();
-        }
-      });
+  void _pointerMove(Offset local) {
+    final drag = _drag;
+    if (drag == null) return;
+    final meters = _toMeters(local);
+    if (!drag.moved && (local - _toScreen(drag.lastMeters)).distance < 8) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      _hold?.cancel();
+    }
+    if (_placingRoof || (_placingObstacle && drag.editor == _draft && drag.hit.kind == OutlineHitKind.none)) {
+      return;
+    }
+    if (drag.hit.isVertex) {
+      drag.editor.moveVertexLive(drag.hit.index, meters);
+    } else if (drag.hit.isInterior) {
+      drag.editor.translateLive(meters - drag.lastMeters);
+    } else {
+      return;
+    }
+    drag.lastMeters = meters;
+    _active = drag.editor;
+    setState(() {});
+  }
+
+  void _pointerUp(Offset local) {
+    _hold?.cancel();
+    final drag = _drag;
+    _drag = null;
+    if (drag == null || _holdFired) {
+      drag?.editor.endDrag();
+      return;
+    }
+    if (drag.moved) {
+      drag.editor.endDrag();
+      setState(() {});
+      return;
+    }
+
+    final meters = _toMeters(local);
+    if (drag.hit.isMidpoint) {
+      drag.editor.insertMidpoint(drag.hit.index);
+      _active = drag.editor;
+    } else if (drag.hit.isVertex) {
+      drag.editor.selectedVertex = drag.hit.index;
+      _active = drag.editor;
+    } else if (_placingRoof) {
+      _roof.addVertex(meters);
+      _active = _roof;
+    } else if (_placingObstacle) {
+      _draft.addVertex(meters);
+      _active = _draft;
+    }
+    setState(() {});
+  }
+
+  void _closeRoof() {
+    if (_roof.vertices.length < 3) return;
+    setState(() => _editingRoof = true);
+  }
+
+  void _restartRoof() {
+    setState(() {
+      _roof.vertices.clear();
+      _editingRoof = _drawMode == RoofDrawMode.rectangle;
+      if (_editingRoof) _applyRectangleFromFields(record: false);
+      _active = _roof;
+    });
+  }
 
   void _closeObstacle() {
-    if (_pending.length < 3) return;
+    if (_draft.vertices.length < 3) {
+      setState(() {
+        _draft.vertices.clear();
+        _placingObstacle = false;
+      });
+      return;
+    }
+    final closed = OutlineEditor(_draft.vertices)..snapStep = _roof.snapStep;
     setState(() {
-      _obstacles.add(Obstacle(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        label: 'Obstaculo ${_obstacles.length + 1}',
-        outline: List.of(_pending),
-        heightM: 1.0,
-      ));
-      _pending.clear();
-      _drawingObstacle = false;
+      _obstacles.add(closed);
+      _draft.vertices.clear();
+      _placingObstacle = false;
+      _active = closed;
     });
+  }
+
+  void _undo() {
+    final editor = _focus;
+    if (!editor.canUndo) return;
+    setState(() => editor.undo());
+  }
+
+  void _redo() {
+    final editor = _focus;
+    if (!editor.canRedo) return;
+    setState(() => editor.redo());
   }
 
   String _compass(double az) {
@@ -171,20 +391,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
   Widget build(BuildContext context) {
     final state = Store.of(context);
     final project = state.current;
-
-    final facet = RoofFacet(
-      id: 'preview',
-      name: 'Faldon',
-      outline: _outline,
-      tiltDeg: _tilt,
-      azimuthDeg: _azimuth,
-      obstacles: [
-        ..._obstacles,
-        if (_pending.length >= 3)
-          Obstacle(id: 'tmp', label: 'tmp', outline: _pending),
-      ],
-    );
-
+    final facet = _facet();
+    final lengths = _focus.edgeLengths;
+    final blocked = _roof.vertices.length < 3 || _roof.selfIntersects;
     final consumptionHint =
         project != null ? SizingHints.consumptionHint(project) : '';
 
@@ -194,10 +403,14 @@ class _CaptureScreenState extends State<CaptureScreen> {
         appBar: AppBar(
           title: Text(project?.customer ?? 'Medicion'),
           actions: [
-            if (_drawMode == RoofDrawMode.freehand)
-              IconButton(
-                  onPressed: _undo,
-                  icon: const Icon(Icons.undo, size: 20)),
+            IconButton(
+              onPressed: _focus.canUndo ? _undo : null,
+              icon: const Icon(Icons.undo, size: 20),
+            ),
+            IconButton(
+              onPressed: _focus.canRedo ? _redo : null,
+              icon: const Icon(Icons.redo, size: 20),
+            ),
           ],
         ),
         body: SafeArea(
@@ -205,27 +418,51 @@ class _CaptureScreenState extends State<CaptureScreen> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
                 child: Glass(
+                  padding: const EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Readout(_realArea.toStringAsFixed(1),
-                          unit: 'm\u00B2 reales', size: 36),
-                      const SizedBox(height: 6),
+                          unit: 'm² reales', size: 32),
+                      const SizedBox(height: 4),
                       Text(
-                        'planta ${_planArea.toStringAsFixed(1)} m\u00B2 · '
-                        'perimetro ${_perimeter.toStringAsFixed(1)} m · '
-                        '${_outline.length} vertices',
+                        'planta ${_planArea.toStringAsFixed(1)} m² · '
+                        'util ${_usableArea.toStringAsFixed(1)} m² · '
+                        '${_roof.vertices.length} vertices',
                         style: const TextStyle(
                             fontFamily: T.mono, fontSize: 10.5, color: T.ink45),
                       ),
+                      if (lengths.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'lados ${lengths.map((l) => l.toStringAsFixed(1)).join(' · ')} m',
+                          style: const TextStyle(
+                              fontFamily: T.mono, fontSize: 10.5, color: T.ink70),
+                        ),
+                      ],
+                      if (_roof.selfIntersects) ...[
+                        const SizedBox(height: 6),
+                        const Text(
+                          'El contorno se cruza. Corrigelo para pasar a Diseño.',
+                          style: TextStyle(fontSize: 11.5, color: T.clay),
+                        ),
+                      ],
                       if (_targetArea != null) ...[
                         const SizedBox(height: 8),
                         AreaTargetBanner(feedback: _areaFeedback),
                       ],
+                      if (_hadPanels)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Si cambias el contorno, los paneles se vuelven a acomodar.',
+                            style: TextStyle(fontSize: 10.5, color: T.ink70),
+                          ),
+                        ),
                       if (consumptionHint.isNotEmpty) ...[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         Text(consumptionHint,
                             style: const TextStyle(
                                 fontSize: 10.5, color: T.ink70)),
@@ -239,20 +476,34 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(22),
-                    child: Container(
+                    child: ColoredBox(
                       color: Colors.white.withOpacity(.45),
                       child: LayoutBuilder(builder: (context, c) {
                         _canvasSize = Size(c.maxWidth, c.maxHeight);
-                        return GestureDetector(
+                        return Listener(
                           behavior: HitTestBehavior.opaque,
-                          onTapUp: (d) => _tap(d.localPosition),
+                          onPointerDown: (e) => _pointerDown(e.localPosition),
+                          onPointerMove: (e) => _pointerMove(e.localPosition),
+                          onPointerUp: (e) => _pointerUp(e.localPosition),
+                          onPointerCancel: (_) {
+                            _hold?.cancel();
+                            _drag?.editor.endDrag();
+                            _drag = null;
+                          },
                           child: CustomPaint(
                             size: Size.infinite,
+                            foregroundPainter: _HandlePainter(
+                              roof: _roof.vertices,
+                              obstacles: [for (final o in _obstacles) o.vertices],
+                              draft: _draft.vertices,
+                              selected: _selectedPoint,
+                              showMidpoints: _editingRoof,
+                              toScreen: _toScreen,
+                            ),
                             painter: RoofPainter(
                               facet: facet,
                               panels: const [],
-                              module: project?.module ??
-                                  PanelModule.catalog.first,
+                              module: project?.module ?? PanelModule.catalog.first,
                               pxPerM: _pxPerM,
                               origin: _origin,
                             ),
@@ -263,120 +514,294 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Row(children: [
-                  Chip2(_drawingObstacle ? 'Marcando obstaculo' : 'Marcando faldon',
-                      color: _drawingObstacle ? T.clay : T.sun),
+                  Chip2(
+                    _placingObstacle
+                        ? 'Marcando obstaculo'
+                        : (_placingRoof ? 'Marcando faldon' : 'Editando'),
+                    color: _placingObstacle
+                        ? T.clay
+                        : (_placingRoof ? T.sun : T.volt),
+                  ),
                   const Spacer(),
                   Text('${_obstacles.length} obstaculos',
                       style: const TextStyle(
                           fontFamily: T.mono, fontSize: 10, color: T.ink45)),
                 ]),
               ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-                child: Glass(
-                  child: Column(
-                    children: [
-                      _modeSelector(),
-                      const SizedBox(height: 10),
-                      if (_drawMode == RoofDrawMode.rectangle) ...[
-                        _dimField('Ancho (m)', _widthCtrl, _applyRectangleFromFields),
-                        _dimField('Largo (m)', _heightCtrl, _applyRectangleFromFields),
-                        _dimField('Area objetivo (m²)', _targetCtrl, () {
-                          final v = _targetArea;
-                          if (project != null) project.targetAreaM2 = v;
-                          if (v != null) _applyTargetArea();
-                          setState(() {});
-                        }),
-                        Row(children: [
-                          Expanded(
-                            child: Ghost(
-                              label: 'Ajustar al objetivo',
-                              onTap: _targetArea != null ? _applyTargetArea : null,
-                            ),
-                          ),
-                        ]),
-                        const SizedBox(height: 8),
-                      ],
-                      _slider('Inclinacion', '${_tilt.round()}\u00B0', _tilt, 0,
-                          60, (v) {
-                        setState(() => _tilt = v);
-                        if (_drawMode == RoofDrawMode.rectangle &&
-                            _targetArea != null) {
-                          _applyTargetArea();
-                        }
-                      }),
-                      _slider('Orientacion', _compass(_azimuth), _azimuth, 0,
-                          359, (v) => setState(() => _azimuth = v)),
-                      _slider('Zoom', '${_pxPerM.round()} px/m', _pxPerM, 5, 26,
-                          (v) => setState(() => _pxPerM = v)),
-                      const SizedBox(height: 6),
-                      Row(children: [
-                        Expanded(
-                          child: Ghost(
-                            label: _drawingObstacle
-                                ? (_pending.length >= 3
-                                    ? 'Cerrar obstaculo'
-                                    : 'Cancelar')
-                                : 'Obstaculo',
-                            onTap: () {
-                              if (_drawingObstacle) {
-                                if (_pending.length >= 3) {
-                                  _closeObstacle();
-                                } else {
-                                  setState(() {
-                                    _pending.clear();
-                                    _drawingObstacle = false;
-                                  });
-                                }
-                              } else {
-                                setState(() => _drawingObstacle = true);
-                              }
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          flex: 2,
-                          child: Primary(
-                            label: 'Disenar paneles',
-                            onTap: (_outline.length >= 3 && project != null)
-                                ? () {
-                                    project.drawMode = _drawMode;
-                                    project.targetAreaM2 = _targetArea;
-                                    project.facets
-                                      ..clear()
-                                      ..add(RoofFacet(
-                                        id: 'f1',
-                                        name: 'Faldon principal',
-                                        outline: List.of(_outline),
-                                        tiltDeg: _tilt,
-                                        azimuthDeg: _azimuth,
-                                        obstacles: List.of(_obstacles),
-                                      ));
-                                    state.repack(const LayoutOptions());
-                                    Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                            builder: (_) =>
-                                                const DesignScreen()));
-                                  }
-                                : null,
-                          ),
-                        ),
-                      ]),
-                    ],
-                  ),
+              SizedBox(
+                height: 196,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                  children: [
+                    Glass(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        children: [
+                          _modeSelector(),
+                          const SizedBox(height: 8),
+                          _snapSelector(),
+                          if (_drawMode == RoofDrawMode.rectangle) ...[
+                            const SizedBox(height: 8),
+                            _dimField('Ancho (m)', _widthCtrl,
+                                () => _applyRectangleFromFields()),
+                            _dimField('Largo (m)', _heightCtrl,
+                                () => _applyRectangleFromFields()),
+                            _dimField('Area objetivo (m²)', _targetCtrl, () {
+                              final v = _targetArea;
+                              if (project != null) project.targetAreaM2 = v;
+                              if (v != null) _applyTargetArea();
+                              setState(() {});
+                            }),
+                          ],
+                          const SizedBox(height: 4),
+                          _slider('Inclinacion', '${_tilt.round()}°', _tilt, 0,
+                              60, (v) {
+                            setState(() => _tilt = v);
+                            if (_drawMode == RoofDrawMode.rectangle &&
+                                _targetArea != null) {
+                              _applyTargetArea();
+                            }
+                          }),
+                          _slider('Orientacion', _compass(_azimuth), _azimuth, 0,
+                              359, (v) => setState(() => _azimuth = v)),
+                          _slider('Zoom', '${_pxPerM.round()} px/m', _pxPerM, 5,
+                              26, (v) => setState(() => _pxPerM = v)),
+                          _slider('Girar', '${_spin.round()}°', _spin, -180, 180,
+                              (v) {
+                            final delta = v - _spin;
+                            _spin = v;
+                            if (delta != 0) _focus.rotateLive(delta);
+                            setState(() {});
+                          }, onEnd: (_) {
+                            _focus.endDrag();
+                            setState(() => _spin = 0);
+                          }),
+                          _rotateField(),
+                          if (_focus.selectedVertex != null) _nudgeRow(),
+                          if (lengths.isNotEmpty) _edgeRow(lengths),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+                child: Row(children: [
+                  Expanded(child: _secondaryActions()),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: Primary(
+                      label: 'Disenar paneles',
+                      onTap: (blocked || project == null)
+                          ? null
+                          : () => _goDesign(state, project),
+                    ),
+                  ),
+                ]),
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  void _goDesign(AppState state, Project project) {
+    final hadPanels = project.panels.isNotEmpty;
+    project.drawMode = _drawMode;
+    project.targetAreaM2 = _targetArea;
+    project.facets
+      ..clear()
+      ..add(RoofFacet(
+        id: 'f1',
+        name: 'Faldon principal',
+        outline: List.of(_roof.vertices),
+        tiltDeg: _tilt,
+        azimuthDeg: _azimuth,
+        obstacles: [
+          for (var i = 0; i < _obstacles.length; i++)
+            Obstacle(
+              id: 'obs$i',
+              label: 'Obstaculo ${i + 1}',
+              outline: List.of(_obstacles[i].vertices),
+              heightM: 1,
+            ),
+        ],
+      ));
+    state.repack(const LayoutOptions());
+    if (hadPanels) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('El acomodo de paneles se recalculó.'),
+      ));
+    }
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const DesignScreen()));
+  }
+
+  Widget _secondaryActions() {
+    if (_placingObstacle) {
+      return Ghost(
+        label: _draft.vertices.length >= 3 ? 'Cerrar obstaculo' : 'Cancelar',
+        onTap: _closeObstacle,
+      );
+    }
+    if (_placingRoof) {
+      return Ghost(
+        label: _roof.vertices.length >= 3 ? 'Cerrar figura' : 'Obstaculo',
+        onTap: _roof.vertices.length >= 3
+            ? _closeRoof
+            : () => setState(() => _placingObstacle = true),
+      );
+    }
+    return Ghost(
+      label: 'Obstaculo',
+      onTap: () => setState(() {
+        _draft.vertices.clear();
+        _placingObstacle = true;
+      }),
+    );
+  }
+
+  Widget _nudgeRow() {
+    Widget arrow(IconData icon, Offset delta) {
+      return SizedBox(
+        width: 44,
+        height: 44,
+        child: IconButton(
+          onPressed: () {
+            final i = _focus.selectedVertex;
+            if (i == null) return;
+            setState(() => _focus.nudge(i, delta));
+          },
+          icon: Icon(icon, size: 18),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          arrow(Icons.arrow_back, const Offset(-0.1, 0)),
+          arrow(Icons.arrow_forward, const Offset(0.1, 0)),
+          arrow(Icons.arrow_upward, const Offset(0, 0.1)),
+          arrow(Icons.arrow_downward, const Offset(0, -0.1)),
+          const SizedBox(width: 8),
+          const Text('0,1 m',
+              style: TextStyle(fontFamily: T.mono, fontSize: 10, color: T.ink45)),
+        ],
+      ),
+    );
+  }
+
+  Widget _rotateField() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(children: [
+        const Expanded(
+          child: Text('Grados',
+              style: TextStyle(fontSize: 11.5, color: T.ink45)),
+        ),
+        SizedBox(
+          width: 72,
+          child: TextField(
+            controller: _rotateCtrl,
+            textAlign: TextAlign.right,
+            keyboardType: const TextInputType.numberWithOptions(
+                decimal: true, signed: true),
+            style: const TextStyle(
+                fontFamily: T.mono, fontSize: 13, fontWeight: FontWeight.w600),
+            decoration: const InputDecoration(
+              isDense: true,
+              hintText: '90',
+              contentPadding: EdgeInsets.symmetric(vertical: 4),
+            ),
+            onSubmitted: (value) {
+              final degrees = double.tryParse(value.replaceAll(',', '.'));
+              if (degrees == null || degrees == 0) return;
+              setState(() => _focus.rotateBy(degrees));
+              _rotateCtrl.clear();
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _edgeRow(List<double> lengths) {
+    final edge = _focus.selectedEdge;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < lengths.length; i++)
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _focus.selectedEdge = i;
+                      _edgeCtrl.text = lengths[i].toStringAsFixed(2);
+                    });
+                  },
+                  child: Chip2(
+                    '${i + 1}: ${lengths[i].toStringAsFixed(1)} m',
+                    color: edge == i ? T.volt : T.ink45,
+                  ),
+                ),
+            ],
+          ),
+          if (edge != null)
+            _dimField('Largo del lado ${edge + 1} (m)', _edgeCtrl, () {
+              final value = double.tryParse(_edgeCtrl.text.replaceAll(',', '.'));
+              if (value == null) return;
+              setState(() => _focus.setEdgeLength(edge, value));
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _snapSelector() {
+    Widget seg(String label, double? step) {
+      final on = _roof.snapStep == step;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => _setSnap(step),
+          child: Container(
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? Colors.white : T.ink.withOpacity(.06),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(label,
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: on ? T.ink : T.ink45)),
+          ),
+        ),
+      );
+    }
+
+    return Row(children: [
+      seg('0,1 m', 0.1),
+      const SizedBox(width: 4),
+      seg('0,5 m', 0.5),
+      const SizedBox(width: 4),
+      seg('Libre', null),
+    ]);
   }
 
   Widget _modeSelector() {
@@ -388,7 +813,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
             setState(() {
               _drawMode = mode;
               if (mode == RoofDrawMode.rectangle) {
-                _applyRectangleFromFields();
+                _editingRoof = true;
+                if (_roof.vertices.length < 3) {
+                  _applyRectangleFromFields(record: false);
+                }
               }
             });
             Store.of(context).current?.drawMode = mode;
@@ -399,14 +827,6 @@ class _CaptureScreenState extends State<CaptureScreen> {
             decoration: BoxDecoration(
               color: on ? Colors.white : T.ink.withOpacity(.06),
               borderRadius: BorderRadius.circular(11),
-              boxShadow: on
-                  ? [
-                      BoxShadow(
-                          color: T.ink.withOpacity(.10),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2))
-                    ]
-                  : null,
             ),
             child: Text(label,
                 style: TextStyle(
@@ -422,6 +842,25 @@ class _CaptureScreenState extends State<CaptureScreen> {
       seg('Rectangulo', RoofDrawMode.rectangle),
       const SizedBox(width: 5),
       seg('Libre', RoofDrawMode.freehand),
+      const SizedBox(width: 5),
+      Expanded(
+        child: GestureDetector(
+          onTap: _restartRoof,
+          child: Container(
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: T.ink.withOpacity(.06),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Text('De nuevo',
+                style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: T.ink45)),
+          ),
+        ),
+      ),
     ]);
   }
 
@@ -439,9 +878,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
             textAlign: TextAlign.right,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             style: const TextStyle(
-                fontFamily: T.mono,
-                fontSize: 13,
-                fontWeight: FontWeight.w600),
+                fontFamily: T.mono, fontSize: 13, fontWeight: FontWeight.w600),
             decoration: const InputDecoration(
               isDense: true,
               contentPadding: EdgeInsets.symmetric(vertical: 4),
@@ -457,7 +894,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 
   Widget _slider(String label, String value, double v, double min, double max,
-      ValueChanged<double> onChanged) {
+      ValueChanged<double> onChanged,
+      {ValueChanged<double>? onEnd}) {
     return Row(children: [
       SizedBox(
           width: 78,
@@ -473,7 +911,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
             overlayShape: SliderComponentShape.noOverlay,
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
           ),
-          child: Slider(value: v, min: min, max: max, onChanged: onChanged),
+          child: Slider(
+            value: v.clamp(min, max),
+            min: min,
+            max: max,
+            onChanged: onChanged,
+            onChangeEnd: onEnd,
+          ),
         ),
       ),
       SizedBox(
@@ -481,10 +925,56 @@ class _CaptureScreenState extends State<CaptureScreen> {
         child: Text(value,
             textAlign: TextAlign.right,
             style: const TextStyle(
-                fontFamily: T.mono,
-                fontSize: 12,
-                fontWeight: FontWeight.w600)),
+                fontFamily: T.mono, fontSize: 12, fontWeight: FontWeight.w600)),
       ),
     ]);
   }
+}
+
+class _HandlePainter extends CustomPainter {
+  final List<Offset> roof;
+  final List<List<Offset>> obstacles;
+  final List<Offset> draft;
+  final Offset? selected;
+  final bool showMidpoints;
+  final Offset Function(Offset meters) toScreen;
+
+  _HandlePainter({
+    required this.roof,
+    required this.obstacles,
+    required this.draft,
+    required this.selected,
+    required this.showMidpoints,
+    required this.toScreen,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (showMidpoints && roof.length >= 3) {
+      final mid = Paint()..color = T.sun;
+      for (var i = 0; i < roof.length; i++) {
+        final a = toScreen(roof[i]);
+        final b = toScreen(roof[(i + 1) % roof.length]);
+        canvas.drawCircle(Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2), 5, mid);
+      }
+    }
+    for (final ring in [...obstacles, draft]) {
+      for (final v in ring) {
+        canvas.drawCircle(toScreen(v), 6, Paint()..color = T.clay);
+      }
+    }
+    if (selected != null) {
+      canvas.drawCircle(
+        toScreen(selected!),
+        12,
+        Paint()
+          ..color = T.volt
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HandlePainter old) => true;
 }
