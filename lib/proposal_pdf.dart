@@ -14,8 +14,8 @@ Future<Uint8List> buildProposalPdf({
   required Project project,
   required ProductionResult production,
   required FinancialResult financial,
-  String companyName = 'Volt CR',
-  String companyContact = 'contacto@voltcr.com',
+  String companyName = 'SolarScan',
+  String companyContact = 'Valores en COP',
 }) async {
   final doc = pw.Document();
   final primary = PdfColor.fromInt(0xFF2563EB);
@@ -32,8 +32,7 @@ Future<Uint8List> buildProposalPdf({
   final breakdown =
       financial.breakdown ?? SystemQuote.buildBreakdown(project);
   final inv = SystemQuote.resolveInverter(project);
-  final site = project.solarSite ??
-      SolarSiteResolver.resolve(address: project.address);
+  final site = project.solarSite;
   final hints = ProjectFinanceHints(
     selfConsumption: project.finance.selfConsumption,
     degradation: project.finance.degradation,

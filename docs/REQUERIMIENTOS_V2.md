@@ -1,0 +1,150 @@
+# SolarScan — Requerimientos de precisión técnica y planos eléctricos
+
+Noviembre 2026. Especificación de la siguiente etapa de la app Flutter en `RamiroS1/solar-scan`.
+
+El origen es la retroalimentación de un ingeniero que instala sistemas fotovoltaicos en **Colombia**. Una versión anterior del cálculo estaba armada para Costa Rica (regiones, coordenadas de San José, colón). Eso era un error: el país de esta herramienta es Colombia.
+
+## Qué pidió el ingeniero
+
+1. Mediciones fieles a la realidad, y paneles del catálogo que entreguen la potencia que el software dice.
+2. Producción según la irradiancia real del sitio en Colombia. 200 m² en Bogotá no producen lo mismo que 200 m² en la costa.
+3. Área disponible medida con precisión sobre imagen satelital.
+4. Diagrama unifilar del montaje, como función de pago.
+5. El contorno del techo se edita después de dibujado: mover puntos, mover y rotar la figura, y ver el área en vivo.
+6. Dimensionar por cargas: el usuario lista equipos y la app dice cuántos paneles necesita, no solo cuántos caben.
+
+La medición sobre imagen satelital es lo ideal. El lienzo en blanco editable queda como alternativa.
+
+## Reglas para quien implemente
+
+- La lógica de cálculo vive en `lib/domain/`. No va en pantallas.
+- Toda lógica nueva de dominio lleva pruebas en `test/domain/`.
+- Un requerimiento por rama y por PR, en el orden de la sección final.
+- No inventar fichas técnicas ni valores normativos. Lo que no esté en este documento queda como parámetro configurable, según la tabla de decisiones.
+- Si el código y este documento se contradicen, manda el documento.
+
+## Estado del que se parte
+
+App Flutter sin backend, sin persistencia y sin red. Dependencias: `pdf` y `printing`. Flujo: Proyecto → Medición → Diseño → Números → Propuesta (PDF).
+
+Fórmula de producción por faldón y por mes, que el paso 1 no cambia:
+
+```
+E_m = P_kWp · H_t,m · d_m · η_fijas · [1 + (γ/100) · (T_c,m − 25)]
+```
+
+`H_t` es la irradiación diaria en el plano inclinado (kWh/m²/día). Sale del GHI mensual con fracción difusa por índice de claridad y transposición isotrópica, albedo 0,2.
+
+Las pérdidas fijas son `0,94 × 0,98 × 0,97 × 0,98 × 0,99 × 0,985 = 0,854`. La temperatura de celda usa NOCT de 45 °C y la irradiación diaria dividida por 6 como aproximación de la irradiancia. El coeficiente térmico histórico es −0,35 %/°C para todos los paneles.
+
+## Brechas que explican el cambio de país
+
+| Id | Brecha | Efecto |
+|----|--------|--------|
+| B1 | Cuatro regiones de Costa Rica. Una dirección colombiana caía en el perfil por defecto | La misma irradiancia para cualquier ciudad de Colombia |
+| B2 | Latitud y longitud por defecto 9,93 / −84,14 (San José). Sin geocodificación | La geometría solar usaba una latitud equivocada |
+| B3 | Moneda ₡, tarifa 96,4 y costo 840 por Wp; dirección de ejemplo en Escazú | Las cifras no son colombianas |
+
+El resto del diagnóstico (catálogo sin ficha, pérdidas opacas, sin mapa, sin unifilar, sin cuadro de cargas) sigue vigente y se ataca en los pasos 2 a 14. No se adelanta en el paso 1.
+
+## R1. Localización para Colombia
+
+La app funciona con valores colombianos sin tener un país escrito en las fórmulas.
+
+- `lib/domain/locale_config.dart`: moneda, símbolo, tarifa por defecto, costo por Wp por defecto y caja geográfica. Perfil inicial: Colombia, COP.
+- Tarifa y costo por Wp son editables por proyecto. No se fijan cifras de mercado en el código: los valores por defecto salen de la configuración. Como este documento no trae una tarifa ni un COP/Wp, el defecto es 0 y el instalador los escribe.
+- Sin ubicación resuelta no hay producción. Mientras no exista la irradiancia real (paso 8), el usuario ingresa los 12 GHI a mano. No queda ninguna tabla regional en el código.
+- La temperatura de esos meses, hasta tener la serie del sitio, es el ambiente de referencia de NOCT (20 °C), parámetro de `LocaleConfig`, no el clima de una ciudad.
+- Si el punto cae fuera de la caja de Colombia, la app avisa y no bloquea.
+- Formato de dinero con separador de miles colombiano (punto) y sin decimales.
+
+### Aceptación de R1
+
+- Buscar `Costa Rica`, `Escazu` y `₡` en `lib/` no devuelve resultados.
+- Un proyecto nuevo muestra valores en COP en Números, Propuesta y PDF.
+- Las pruebas existentes siguen pasando.
+
+## R2. Irradiancia por ubicación
+
+Tres entradas, todas terminan en latitud y longitud: dirección geocodificada, coordenadas escritas, pin en el mapa. Fuente principal PVGIS 5.3 `MRcalc`; respaldo NASA POWER; caché por coordenada redondeada a 0,01°. Las consultas salen de un backend, no del navegador. `SizingHints` deja de usar 1.500 kWh/kWp fijos. El usuario puede sobrescribir los 12 GHI y eso se marca como ajuste manual.
+
+Aceptación: Bogotá (4,711 / −74,072) y Valledupar (10,463 / −73,253), con el mismo techo y los mismos paneles, dan GHI anual y kWh/año distintos. Parsers con una respuesta grabada. Sin red se usa la caché; sin caché, los valores a mano. El PDF muestra fuente y fecha.
+
+## R3. Motor de cálculo verificable
+
+Pérdidas desglosadas y editables (`SystemLosses`): suciedad, desajuste, cableado DC, cableado AC, eficiencia del inversor, disponibilidad y degradación inicial. Los factores actuales quedan como predeterminados. NOCT y coeficiente por módulo. Relación DC/AC visible, con aviso fuera de rango. Sombras de obstáculos en un paso posterior. Contraste con PVcalc (azimut PVGIS: 0 = sur; la app: 0 = norte, 180 = sur).
+
+Aceptación: diferencia anual contra PVcalc menor a 5 % en al menos cinco ciudades colombianas, o se documenta la causa. Cambiar una pérdida cambia el kWh/año y el texto del PDF. Hay pruebas de `solar.dart` y `production.dart`.
+
+## R4. Catálogo con fichas técnicas
+
+Paneles, inversores y baterías salen del código hacia JSON, con copia local. Cada panel lleva los datos STC (Pmax, Voc, Isc, Vmp, Imp, eficiencia, coeficientes, NOCT, tolerancia, degradación, celdas, peso, dimensiones, enlace a la ficha y fecha). Validar eficiencia contra `Pmax / (ancho × alto × 1.000)` dentro de 0,5 puntos, y `Vmp × Imp` contra Pmax dentro de 1 %. Lo que no tenga ficha queda "sin verificar". En Números y en la propuesta se separan kWp STC, kW AC del inversor y kWh/año.
+
+## R5. Medición y edición del área
+
+R5A, sin mapa: vértices editables, insertar, borrar (mínimo 3), mover y rotar la figura, flechas de 0,1 m, longitud de lado, área en vivo, snap 0,1 m / 0,5 m / ninguno, deshacer 20 pasos, aviso si el polígono se cruza. Lógica en `lib/domain/outline_editor.dart`. `layout.dart` no cambia.
+
+R5B: `flutter_map` con teselas satelitales. Token y URL por configuración. Vértices geográficos convertidos a metros locales. Calibración por un lado conocido. Varios faldones. Sin red, el lienzo de R5A.
+
+## R6. Unifilar (función de pago)
+
+Strings con Voc a temperatura mínima, Vmp en el rango MPPT y corriente de entrada. Reglas con nombre y versión en `lib/domain/electrical_rules.dart`, orientadas a la NTC 2050 sección 690 y al RETIE (Resolución 40117 de 2024). Cada factor cita el artículo o queda "por confirmar". El plano es un borrador: lo firma un profesional con matrícula. PDF vectorial con marca de agua "VISTA PREVIA" hasta que la cuenta tenga saldo. El precio no se escribe en el código. Sin pasarela en esta etapa.
+
+## R7. Dimensionamiento por cargas
+
+Recibo mensual, o cuadro de cargas (equipo, cantidad, W, horas al día, días a la semana). La energía define los paneles; la potencia sumada se muestra aparte y contrasta con el inversor.
+
+```
+E_día = Σ n · P · h · (d/7)
+P_kWp = E_día · c / (HSP · PR)
+N = techo(P_kWp · 1000 / Wp)
+```
+
+`c` por defecto 0,90. HSP y PR salen del sitio y de las pérdidas cuando existan. En Diseño: "Necesitas N paneles; en tu techo caben M".
+
+Aceptación: 5 bombillos de 10 W por 5 h y una nevera de 150 W por 8 h dan 1.450 Wh al día. El mismo cuadro pide más paneles donde hay menos horas sol pico. El modo recibo conserva el flujo actual.
+
+## Decisiones
+
+| Tema | Decisión |
+|------|----------|
+| País | Colombia. Nada de Costa Rica en el dominio |
+| Irradiancia | PVGIS 5.3 principal, NASA POWER respaldo. Hasta ese paso, GHI manual |
+| Precisión | Menos de 5 % contra PVcalc, o se documenta la causa |
+| Pérdidas | Las actuales (14,6 %), luego desglosadas y editables |
+| Tarifa y COP/Wp | Parámetros del proyecto. Defecto 0, no una cifra de mercado inventada |
+| Catálogo | Los equipos actuales, verificados contra ficha o marcados "sin verificar" |
+| Mapas | `flutter_map` y teselas satelitales, token por configuración |
+| Geocodificación | Nominatim detrás del backend, limitado a Colombia |
+| Backend | Supabase: Postgres, Auth y Edge Functions, en `supabase/` |
+| Plataformas | Android y web |
+| Sistema | Solo conectado a red |
+| Unifilar | PDF, simbología IEC 60617, reglas en borrador |
+| Cobro del plano | Saldo por cuenta, activado por un administrador. Sin pasarela |
+
+## Orden de implementación
+
+| Paso | Entrega | Requerimiento | Depende de |
+|------|---------|---------------|------------|
+| 1 | Localización a Colombia y pruebas del motor | R1 y las pruebas de R3 | nada |
+| 2 | Editor de contorno | R5A | 1 |
+| 3 | Dimensionamiento por cargas | R7 | 1 |
+| 4 | Pérdidas editables, temperatura por módulo, DC/AC | R3, sin sombras ni PVcalc | 1 |
+| 5 | Catálogo como datos y validaciones | R4 | 1 |
+| 6 | Persistencia local con drift | base, E1.1 | 5 |
+| 7 | Backend Supabase: geocode, irradiancia, catálogo, PVcalc | R2 y R4 | 5 |
+| 8 | Ubicación e irradiancia real en la app | R2 | 6 y 7 |
+| 9 | Contraste con PVcalc | R3 | 8 |
+| 10 | Imagen satelital, calibración, varios faldones | R5B | 2 y 8 |
+| 11 | Sombras de obstáculos | R3, E4.1 | 10 |
+| 12 | Configuración de strings | R6, E11.1 | 5 |
+| 13 | Unifilar en PDF | R6 | 3 y 12 |
+| 14 | Cuentas y saldo del plano | R6 | 7 y 13 |
+
+Los pasos 1 a 6 no necesitan backend ni llaves. Antes del 7 hace falta el proyecto de Supabase. Antes del 10, el token de teselas.
+
+## Fuentes
+
+Código de partida: `RamiroS1/solar-scan`, rama `main`, commit `044ee29`.
+
+PVGIS 5.3 (`MRcalc`, `PVcalc`), NASA POWER, Resolución 40117 de 2024 (RETIE) y el concepto CREG sobre el diagrama unifilar de un autogenerador a pequeña escala. Las referencias normativas no reemplazan la norma ni el criterio de un ingeniero matriculado.

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../core.dart';
+import '../domain/locale_config.dart';
 import '../models.dart';
 import '../painters.dart';
 import '../services.dart';
 import '../widgets/proposal_sections.dart';
+import '../widgets/solar_profile_form.dart';
 import 'proposal.dart';
 
 class NumbersScreen extends StatefulWidget {
@@ -125,10 +127,26 @@ class _NumbersScreenState extends State<NumbersScreen> {
                     ),
                     const SizedBox(height: 10),
                     Glass(
+                      child: SolarProfileForm(
+                        latitude: p.latitude,
+                        longitude: p.longitude,
+                        ghi: p.solarSite?.ghi,
+                        address: p.address,
+                        onChanged: (lat, lon, profile) {
+                          p.latitude = lat;
+                          p.longitude = lon;
+                          p.solarSite = profile;
+                          state.touch();
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Glass(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Label('supuestos · editables'),
+                          Label(
+                              'supuestos · editables · ${LocaleConfig.current.currencyCode}'),
                           const SizedBox(height: 8),
                           _numField('Tarifa por kWh', _tariff, (v) {
                             p.finance.tariffPerKwh = v;

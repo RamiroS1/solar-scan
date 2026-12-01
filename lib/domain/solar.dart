@@ -2,17 +2,10 @@ import 'dart:math' as math;
 
 import 'geo.dart';
 
-/// Posicion solar e irradiancia. Los perfiles regionales viven en [SolarSiteResolver].
+/// Posicion solar e irradiancia. El perfil del sitio no vive aqui.
 class Solar {
   static const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   static const repDay = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344];
-
-  static const defaultGhi = [
-    5.1, 5.6, 6.1, 5.8, 5.0, 4.6, 4.9, 4.9, 4.7, 4.6, 4.7, 4.9
-  ];
-  static const defaultTemp = [
-    23.0, 23.5, 24.5, 25.0, 24.5, 24.0, 23.5, 23.5, 23.5, 23.0, 23.0, 23.0
-  ];
 
   static double declination(int n) =>
       23.45 * math.sin(rad(360 * (284 + n) / 365));

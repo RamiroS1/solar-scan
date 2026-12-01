@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../models.dart';
+import 'locale_config.dart';
 import 'system_quote.dart';
 
 /// Analisis financiero del proyecto.
@@ -77,11 +78,14 @@ class Finance {
   }
 }
 
+/// Entero con separador de miles del perfil regional. Colombia usa punto
+/// y no muestra decimales.
 String money(double v) {
+  final separator = LocaleConfig.current.thousandsSeparator;
   final s = v.round().abs().toString();
   final b = StringBuffer();
   for (int i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write(' ');
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(separator);
     b.write(s[i]);
   }
   return (v < 0 ? '-' : '') + b.toString();

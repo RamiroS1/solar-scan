@@ -1,6 +1,5 @@
 import '../models.dart';
 import 'solar.dart';
-import 'solar_site.dart';
 
 /// Estimacion de produccion anual a partir del hardware y el sitio solar.
 class Production {
@@ -8,10 +7,16 @@ class Production {
 
   static ProductionResult estimate(Project p,
       {List<double>? ghi, List<double>? temp}) {
-    final site = p.solarSite ?? SolarSiteResolver.resolve(address: p.address);
+    final site = p.solarSite;
+    if (site == null) {
+      return ProductionResult(List<double>.filled(12, 0), 0, 0);
+    }
     final g = ghi ?? site.ghi;
     final t = temp ?? site.temp;
     final lat = site.latitude;
+    if (g.length != 12 || t.length != 12) {
+      return ProductionResult(List<double>.filled(12, 0), 0, 0);
+    }
     final monthly = List<double>.filled(12, 0);
 
     for (final f in p.facets) {

@@ -118,8 +118,8 @@ Flujo completo: **Proyectos → Cliente → Medir → Diseñar → Números → 
 
 - No usa cámara ni AR: la captura es sobre lienzo a escala. El puente ARKit/ARCore
   es trabajo nativo pendiente.
-- No consulta PVGIS: usa una tabla de irradiancia por defecto (Valle Central de
-  Costa Rica). El cliente HTTP está escrito en la entrega anterior del proyecto.
+- No consulta PVGIS. Sin latitud, longitud y los 12 GHI mensuales la
+  producción queda en cero: no hay una tabla de ciudad por defecto.
 - No hay mapa satelital (evita depender de una API key para que compile a la primera).
 - No persiste en disco: al cerrar la app se pierden los proyectos.
 
