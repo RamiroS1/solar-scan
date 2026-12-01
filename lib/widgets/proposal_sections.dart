@@ -138,8 +138,7 @@ class CalculationAssumptionsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final site = project.solarSite ??
-        SolarSiteResolver.resolve(address: project.address);
+    final site = project.solarSite;
     final hints = ProjectFinanceHints(
       selfConsumption: project.finance.selfConsumption,
       degradation: project.finance.degradation,

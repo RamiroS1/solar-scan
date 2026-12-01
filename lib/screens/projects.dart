@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../core.dart';
+import '../domain/locale_config.dart';
 import '../domain/sizing.dart';
 import '../domain/solar_site.dart';
 import '../models.dart';
 import '../painters.dart';
+import '../widgets/solar_profile_form.dart';
 import 'capture.dart';
 
 // ---------------------------------------------------------------------------
@@ -218,11 +220,14 @@ class NewProjectScreen extends StatefulWidget {
 }
 
 class _NewProjectScreenState extends State<NewProjectScreen> {
-  final _customer = TextEditingController(text: 'Familia Retana');
-  final _address = TextEditingController(text: 'Av. Escazu 340');
+  final _customer = TextEditingController();
+  final _address = TextEditingController();
   final _phone = TextEditingController();
   final _consumption = TextEditingController(text: '18576');
-  final _tariff = TextEditingController(text: '96.4');
+  final _tariff = TextEditingController();
+  double? _latitude;
+  double? _longitude;
+  SolarSiteProfile? _solarSite;
 
   @override
   void dispose() {
@@ -292,9 +297,23 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                     const SizedBox(height: 8),
                     _field('CONSUMO ANUAL (kWh)', _consumption,
                         type: TextInputType.number),
-                    _field('TARIFA (por kWh)', _tariff,
+                    _field(
+                        'TARIFA COP (por kWh)', _tariff,
                         type: const TextInputType.numberWithOptions(
-                            decimal: true)),
+                            decimal: true),
+                        hint: 'la escribe el proyecto'),
+                    const SizedBox(height: 12),
+                    Glass(
+                      padding: const EdgeInsets.all(13),
+                      child: SolarProfileForm(
+                        address: _address.text,
+                        onChanged: (lat, lon, profile) {
+                          _latitude = lat;
+                          _longitude = lon;
+                          _solarSite = profile;
+                        },
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Glass(
                       padding: const EdgeInsets.all(13),
@@ -336,17 +355,22 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                           : _customer.text.trim(),
                       address: _address.text.trim(),
                       phone: _phone.text.trim(),
+                      latitude: _latitude,
+                      longitude: _longitude,
                       annualConsumptionKwh:
                           double.tryParse(_consumption.text) ?? 18576,
+                      solarSite: _solarSite == null
+                          ? null
+                          : SolarSiteResolver.fromManual(
+                              latitude: _solarSite!.latitude,
+                              longitude: _solarSite!.longitude,
+                              ghiMonthly: _solarSite!.ghi,
+                              address: _address.text,
+                            ),
                     );
                     p.finance.tariffPerKwh =
                         double.tryParse(_tariff.text.replaceAll(',', '.')) ??
-                            96.4;
-                    p.solarSite = SolarSiteResolver.resolve(
-                      address: p.address,
-                      latitude: p.latitude,
-                      longitude: p.longitude,
-                    );
+                            LocaleConfig.current.defaultTariffPerKwh;
                     p.targetAreaM2 =
                         SizingHints.suggestedAreaForProject(p).roundToDouble();
                     state.create(p);

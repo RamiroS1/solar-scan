@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'catalog/equipment.dart';
+import 'domain/locale_config.dart';
 import 'domain/solar_site.dart';
 
 enum ProjectStatus { draft, sent, approved, installed }
@@ -127,15 +128,17 @@ class FinancialInputs {
   String currency;
 
   FinancialInputs({
-    this.costPerWp = 840,
-    this.tariffPerKwh = 96.4,
+    double? costPerWp,
+    double? tariffPerKwh,
     this.escalation = .05,
     this.discountRate = .10,
     this.degradation = .005,
     this.selfConsumption = .75,
     this.horizonYears = 25,
-    this.currency = '\u20A1',
-  });
+    String? currency,
+  })  : costPerWp = costPerWp ?? LocaleConfig.current.defaultCostPerWp,
+        tariffPerKwh = tariffPerKwh ?? LocaleConfig.current.defaultTariffPerKwh,
+        currency = currency ?? '${LocaleConfig.current.currencyCode} ';
 }
 
 class ProductionResult {
@@ -243,8 +246,8 @@ class Project {
   String customer;
   String address;
   String phone;
-  double latitude;
-  double longitude;
+  double? latitude;
+  double? longitude;
   List<RoofFacet> facets;
   List<PanelPlacement> panels;
   PanelModule module;
@@ -268,8 +271,8 @@ class Project {
     required this.customer,
     this.address = '',
     this.phone = '',
-    this.latitude = 9.93,
-    this.longitude = -84.14,
+    this.latitude,
+    this.longitude,
     List<RoofFacet>? facets,
     List<PanelPlacement>? panels,
     this.module = PanelModule.trina450,

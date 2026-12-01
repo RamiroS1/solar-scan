@@ -199,3 +199,26 @@ Issues creados en el repositorio (ver [#3–#33](https://github.com/RamiroS1/sol
 | E13 Ecosistema | [#30](https://github.com/RamiroS1/solar-scan/issues/30) | [#32](https://github.com/RamiroS1/solar-scan/issues/32) |
 
 Setup de labels/milestones: [GITHUB_SETUP.md](./GITHUB_SETUP.md)
+
+---
+
+## Plan V2
+
+Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 6 no necesitan backend. El paso 1 (localización y pruebas del motor) es el que está en curso en esta rama.
+
+| Paso | Entrega | Requerimiento | Depende de | Tickets |
+|------|---------|---------------|------------|---------|
+| 1 | Localización a Colombia y pruebas del motor solar | R1, pruebas de R3 | nada | nuevo |
+| 2 | Editor de contorno con vértices editables y área en vivo | R5A | 1 | E2.4 |
+| 3 | Dimensionamiento por cargas | R7 | 1 | nuevo |
+| 4 | Pérdidas editables, temperatura por módulo, relación DC/AC | R3 | 1 | nuevo |
+| 5 | Catálogo como datos, con campos eléctricos y validaciones | R4 | 1 | E8.1 |
+| 6 | Persistencia local de proyectos | base | 5 | E1.1 |
+| 7 | Backend en Supabase: geocodificación, irradiancia, catálogo | R2, R4 | 5 | E2.1, E3.1, E3.2, E10.1 |
+| 8 | Ubicación e irradiancia real en la app; dimensionamiento por sitio | R2 | 6, 7 | E2.1, E3.1, E3.3 |
+| 9 | Contraste con PVcalc y ajuste del modelo hasta cumplir el 5 % | R3 | 8 | nuevo |
+| 10 | Imagen satelital de fondo, calibración, varios faldones | R5B | 2, 8 | E2.2, E2.3, E4.2 |
+| 11 | Sombras básicas de obstáculos | R3 | 10 | E4.1 |
+| 12 | Configuración de strings | R6 | 5 | E11.1 |
+| 13 | Unifilar en PDF con reglas eléctricas | R6 | 3, 12 | E11.2 |
+| 14 | Cuentas y derecho de acceso al plano | R6 | 7, 13 | E10.1 |

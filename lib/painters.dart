@@ -21,7 +21,7 @@ class AppState extends ChangeNotifier {
       Project(
           id: 'p2',
           customer: 'Casa Villalobos',
-          address: 'Santa Ana',
+          address: 'Bogotá',
           status: ProjectStatus.approved),
     ]);
   }

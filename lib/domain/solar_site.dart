@@ -1,6 +1,7 @@
-import 'solar.dart';
+import 'locale_config.dart';
 
-/// Perfil solar de un sitio: coordenadas + irradiancia regional.
+/// Perfil solar de un sitio. En esta etapa los 12 GHI los escribe el usuario:
+/// no hay tablas regionales en el código.
 class SolarSiteProfile {
   final double latitude;
   final double longitude;
@@ -8,6 +9,7 @@ class SolarSiteProfile {
   final List<double> ghi;
   final List<double> temp;
   final String source;
+  final bool outsideCountry;
 
   const SolarSiteProfile({
     required this.latitude,
@@ -16,6 +18,7 @@ class SolarSiteProfile {
     required this.ghi,
     required this.temp,
     required this.source,
+    this.outsideCountry = false,
   });
 
   SolarSiteProfile copyWith({
@@ -25,6 +28,7 @@ class SolarSiteProfile {
     List<double>? ghi,
     List<double>? temp,
     String? source,
+    bool? outsideCountry,
   }) =>
       SolarSiteProfile(
         latitude: latitude ?? this.latitude,
@@ -33,116 +37,107 @@ class SolarSiteProfile {
         ghi: ghi ?? this.ghi,
         temp: temp ?? this.temp,
         source: source ?? this.source,
+        outsideCountry: outsideCountry ?? this.outsideCountry,
       );
 }
 
-/// Resuelve perfil solar a partir de direccion o coordenadas.
-/// Punto de extension para PVGIS / geocoding en el futuro.
+/// Arma un perfil solo cuando hay coordenadas y doce GHI positivos.
+/// Hasta el paso de irradiancia real no consulta red ni elige una región.
 class SolarSiteResolver {
-  static const _regions = <_Region>[
-    _Region(
-      id: 'valle_central',
-      label: 'Valle Central, Costa Rica',
-      lat: 9.93,
-      lon: -84.14,
-      keywords: ['san jose', 'escazu', 'santa ana', 'cartago', 'heredia', 'alajuela'],
-      ghi: Solar.defaultGhi,
-      temp: Solar.defaultTemp,
-    ),
-    _Region(
-      id: 'guanacaste',
-      label: 'Guanacaste, Costa Rica',
-      lat: 10.5,
-      lon: -85.4,
-      keywords: ['guanacaste', 'liberia', 'nicoya', 'samara', 'tamarindo'],
-      ghi: [5.8, 6.2, 6.8, 6.5, 5.8, 5.2, 5.5, 5.6, 5.4, 5.3, 5.4, 5.6],
-      temp: [26.0, 27.0, 28.5, 29.0, 28.5, 27.5, 27.0, 27.0, 27.0, 26.5, 26.0, 25.5],
-    ),
-    _Region(
-      id: 'caribe',
-      label: 'Limon / Caribe, Costa Rica',
-      lat: 9.99,
-      lon: -83.03,
-      keywords: ['limon', 'caribe', 'puerto viejo', 'cahuita', 'guapiles'],
-      ghi: [4.2, 4.5, 4.8, 4.6, 4.0, 3.8, 4.0, 4.2, 4.0, 3.9, 4.0, 4.1],
-      temp: [24.0, 24.5, 25.0, 25.5, 25.5, 25.0, 24.5, 24.5, 24.5, 24.5, 24.0, 24.0],
-    ),
-    _Region(
-      id: 'pacifico_sur',
-      label: 'Pacifico Sur, Costa Rica',
-      lat: 8.95,
-      lon: -83.75,
-      keywords: ['puntarenas', 'quepos', 'manuel antonio', 'dominical', 'osa'],
-      ghi: [5.4, 5.8, 6.2, 5.9, 5.1, 4.7, 5.0, 5.0, 4.8, 4.7, 4.8, 5.0],
-      temp: [25.0, 25.5, 26.0, 26.5, 26.0, 25.5, 25.0, 25.0, 25.0, 24.5, 24.5, 24.5],
-    ),
+  static const monthLabels = [
+    'Ene',
+    'Feb',
+    'Mar',
+    'Abr',
+    'May',
+    'Jun',
+    'Jul',
+    'Ago',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dic',
   ];
 
-  static SolarSiteProfile resolve({
-    required String address,
-    double? latitude,
-    double? longitude,
-  }) {
-    final normalized = address.toLowerCase();
-    for (final r in _regions) {
-      if (r.keywords.any(normalized.contains)) {
-        return SolarSiteProfile(
-          latitude: latitude ?? r.lat,
-          longitude: longitude ?? r.lon,
-          regionLabel: r.label,
-          ghi: r.ghi,
-          temp: r.temp,
-          source: 'Tabla regional (${r.label})',
-        );
-      }
+  static List<double>? parseMonthly(List<String> raw) {
+    if (raw.length != 12) return null;
+    final out = <double>[];
+    for (final entry in raw) {
+      final v = double.tryParse(entry.trim().replaceAll(',', '.'));
+      if (v == null || v <= 0) return null;
+      out.add(v);
     }
-    final base = _regions.first;
+    return out;
+  }
+
+  static SolarSiteProfile? fromManual({
+    required double? latitude,
+    required double? longitude,
+    required List<double>? ghiMonthly,
+    List<double>? tempMonthly,
+    String address = '',
+  }) {
+    if (latitude == null || longitude == null) return null;
+    if (ghiMonthly == null || ghiMonthly.length != 12) return null;
+    if (ghiMonthly.any((g) => g <= 0)) return null;
+
+    const locale = LocaleConfig.current;
+    final temp = (tempMonthly != null && tempMonthly.length == 12)
+        ? List<double>.from(tempMonthly)
+        : List<double>.filled(12, locale.referenceAmbientC);
+    final label = address.trim().isEmpty
+        ? 'Coordenadas ${latitude.toStringAsFixed(3)}, ${longitude.toStringAsFixed(3)}'
+        : address.trim();
+
     return SolarSiteProfile(
-      latitude: latitude ?? base.lat,
-      longitude: longitude ?? base.lon,
-      regionLabel: base.label,
-      ghi: base.ghi,
-      temp: base.temp,
-      source: 'Tabla regional por defecto',
+      latitude: latitude,
+      longitude: longitude,
+      regionLabel: label,
+      ghi: List<double>.from(ghiMonthly),
+      temp: temp,
+      source: 'Ajuste manual',
+      outsideCountry: !locale.contains(latitude, longitude),
     );
   }
 
-  static List<String> assumptionLines(SolarSiteProfile site, ProjectFinanceHints hints) =>
-      [
-        'Ubicacion: ${site.regionLabel}',
-        'Latitud: ${site.latitude.toStringAsFixed(2)}°',
-        'Irradiancia: ${site.source}',
-        'Autoconsumo: ${(hints.selfConsumption * 100).round()} %',
-        'Degradacion anual: ${(hints.degradation * 100).toStringAsFixed(1)} %',
-        'Perdidas del sistema: ~13.5 % combinadas',
+  static List<String> assumptionLines(
+    SolarSiteProfile? site,
+    ProjectFinanceHints hints,
+  ) {
+    final money = LocaleConfig.current.currencyCode;
+    final shared = [
+      'Moneda: $money',
+      'Autoconsumo: ${(hints.selfConsumption * 100).round()} %',
+      'Degradacion anual: ${(hints.degradation * 100).toStringAsFixed(1)} %',
+      'Perdidas del sistema: ~13.5 % combinadas',
+    ];
+    if (site == null) {
+      return [
+        'Ubicacion: sin resolver',
+        'Irradiancia: faltan latitud, longitud y los 12 GHI mensuales',
+        ...shared,
       ];
+    }
+    final ambient = LocaleConfig.current.referenceAmbientC.toStringAsFixed(0);
+    return [
+      'Ubicacion: ${site.regionLabel}',
+      'Latitud: ${site.latitude.toStringAsFixed(2)}°',
+      'Longitud: ${site.longitude.toStringAsFixed(2)}°',
+      if (site.outsideCountry)
+        'Aviso: el punto esta fuera de ${LocaleConfig.current.countryName}. El calculo no se bloquea.',
+      'Irradiancia: ${site.source}',
+      'Temperatura de referencia: $ambient °C en los 12 meses, hasta tener la serie del sitio',
+      ...shared,
+    ];
+  }
 }
 
-/// Evita acoplar [SolarSiteResolver] a [FinancialInputs] del modelo completo.
+/// Evita acoplar el perfil solar a [FinancialInputs].
 class ProjectFinanceHints {
   final double selfConsumption;
   final double degradation;
   const ProjectFinanceHints({
     this.selfConsumption = 0.75,
     this.degradation = 0.005,
-  });
-}
-
-class _Region {
-  final String id;
-  final String label;
-  final double lat;
-  final double lon;
-  final List<String> keywords;
-  final List<double> ghi;
-  final List<double> temp;
-  const _Region({
-    required this.id,
-    required this.label,
-    required this.lat,
-    required this.lon,
-    required this.keywords,
-    required this.ghi,
-    required this.temp,
   });
 }
