@@ -109,7 +109,7 @@ Flujo completo: **Proyectos → Cliente → Medir → Diseñar → Números → 
 |---|---|
 | Proyectos | Lista con estados. Dos proyectos de ejemplo precargados. |
 | Nuevo proyecto | Cliente, dirección, consumo anual y tarifa. |
-| Medición | Lienzo a escala: cada toque añade un vértice **en metros reales**. Área geodésica corregida por pendiente, perímetro, obstáculos como zonas de exclusión. Botón ⬛ en la barra superior carga un rectángulo 12×9 m de ejemplo. |
+| Medición | Lienzo en metros. Se parte de un rectángulo o de vértices a mano, y después se mueven, se insertan, se borran, se desplaza y se gira la figura. El área en planta, inclinada y útil, y el largo de cada lado, cambian mientras se arrastra. |
 | Diseño | Empaquetado automático de módulos con el algoritmo real, catálogo de 4 paneles, retiro al borde y orientación ajustables. Recalcula en vivo. |
 | Números | Producción mes a mes (Erbs + Liu & Jordan), comparada con el consumo. Payback, VPN y TIR con supuestos editables. |
 | Propuesta | Casa isométrica animada con los paneles reales del proyecto y exportación a PDF (compartir por WhatsApp, correo, etc). |
