@@ -1,0 +1,20 @@
+# El id del proyecto lo fija `supabase link`. No hay llaves en este archivo.
+
+project_id = "solarscan"
+
+[api]
+enabled = true
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+
+[db]
+major_version = 15
+
+[functions.irradiance]
+verify_jwt = false
+
+[functions.geocode]
+verify_jwt = false
+
+[functions.validate-production]
+verify_jwt = false

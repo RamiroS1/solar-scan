@@ -1,0 +1,56 @@
+# Backend de SolarScan
+
+Supabase guarda el catálogo y la caché de irradiancia y geocodificación. Las consultas a PVGIS, NASA POWER y Nominatim salen de Edge Functions, no del navegador.
+
+No hay llaves en este repositorio. `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` las inyecta Supabase al desplegar la función. La app, más adelante, solo usará la URL y la llave pública.
+
+## Qué hay que ejecutar
+
+Esto no se puede hacer desde el repo: hace falta un proyecto de Supabase.
+
+1. Crea un proyecto en https://supabase.com/dashboard.
+2. Instala la CLI: https://supabase.com/docs/guides/cli
+3. En la raíz del repo:
+
+```bash
+supabase login
+supabase link --project-ref EL_ID_DEL_PROYECTO
+supabase db push
+supabase functions deploy irradiance
+supabase functions deploy geocode
+supabase functions deploy validate-production
+```
+
+`EL_ID_DEL_PROYECTO` es el Reference ID del proyecto, en Settings → General.
+
+Las tres funciones quedan públicas (`verify_jwt = false`) hasta el paso de cuentas. Nominatim no usa llave. Hay que llamarlo poco: la función guarda cada dirección.
+
+## Funciones
+
+| Función | Entrada | Salida |
+|---|---|---|
+| `irradiance` | `lat`, `lon` | 12 GHI en kWh/m²/día, 12 temperaturas en °C, fuente y fecha |
+| `geocode` | `q` | latitud, longitud y nombre, solo Colombia |
+| `validate-production` | JSON `lat`, `lon`, `kwp`, `lossPercent`, `tilt`, `azimuth` | kWh/año de PVcalc |
+
+`irradiance` prueba PVGIS 5.3 MRcalc y, si falla, NASA POWER. La caché usa la coordenada redondeada a 0,01°. Ante 429 o 529 espera y reintenta.
+
+El azimut de la app (0 = norte, 180 = sur) se convierte al de PVGIS (0 = sur) antes de llamar a PVcalc.
+
+## Unidades, leídas de una respuesta real
+
+Bogotá, 4,711 / −74,072, el 1 de diciembre de 2026. Los JSON están en `fixtures/`.
+
+- PVGIS `H(h)_m` es kWh/m² **por mes**. Se promedian los años y se divide por los días del mes.
+- PVGIS `T2m` ya es °C.
+- NASA `ALLSKY_SFC_SW_DWN` ya es kWh/m²/día. `T2M` es °C.
+- PVcalc `outputs.totals.fixed.E_y` es kWh/año. En ese punto, 5 kWp, 10° al sur y 14,6 % de pérdidas dieron 6563,51 kWh/año.
+- Nominatim devuelve `lat` y `lon` como texto.
+
+En ese mismo punto NASA dio una temperatura de unos 19 °C y PVGIS, a 2555 m, unos 12 °C. Por eso PVGIS es la fuente principal.
+
+## Pruebas de los parsers
+
+```bash
+node --experimental-strip-types --test supabase/functions/_shared/parse.test.ts
+```
