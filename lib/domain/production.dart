@@ -1,9 +1,12 @@
 import '../models.dart';
 import 'solar.dart';
+import 'system_losses.dart';
 
 /// Estimacion de produccion anual a partir del hardware y el sitio solar.
 class Production {
-  static const staticLosses = 0.94 * 0.98 * 0.97 * 0.98 * 0.99 * 0.985;
+  /// Producto de [SystemLosses.standard]. Se conserva para quien compare
+  /// contra el factor único anterior.
+  static double get staticLosses => SystemLosses.standard.product;
 
   static ProductionResult estimate(Project p,
       {List<double>? ghi, List<double>? temp}) {
@@ -32,11 +35,15 @@ class Production {
           tilt: f.tiltDeg,
           azimuth: f.azimuthDeg,
         );
-        final cellTemp = t[m] + (45 - 20) / 0.8 * (tilted / 6.0).clamp(0.0, 1.5);
+        final cellTemp = t[m] +
+            (p.module.noct - 20) / 0.8 * (tilted / 6.0).clamp(0.0, 1.5);
         final thermal =
             (1 + p.module.tempCoeff / 100 * (cellTemp - 25)).clamp(0.5, 1.1);
-        monthly[m] +=
-            kwp * tilted * Solar.daysInMonth[m] * staticLosses * thermal;
+        monthly[m] += kwp *
+            tilted *
+            Solar.daysInMonth[m] *
+            p.losses.product *
+            thermal;
       }
     }
 

@@ -27,7 +27,13 @@ class Inverter {
     Inverter(id: 'solaredge20', brand: 'SolarEdge', model: 'SE20K', acKw: 20.0),
   ];
 
-  /// Selecciona inversor con ~10 % de holgura sobre kWp DC.
+  /// Elige el inversor de menor potencia AC que cubra al menos el 95 % del kWp.
+  ///
+  /// El comentario viejo decía "10 % de holgura". El factor que sí está en el
+  /// código es 0,95: AC >= 0,95 × kWp. Eso admite una relación DC/AC de hasta
+  /// cerca de 1,05 cuando un modelo cae justo en el umbral. Si el catálogo
+  /// salta a uno más grande, la relación queda menor. Si ninguno alcanza el
+  /// umbral, se devuelve el mayor del catálogo.
   static Inverter selectForKwp(double kwp) {
     final target = kwp * 0.95;
     Inverter? best;

@@ -143,7 +143,10 @@ class CalculationAssumptionsSection extends StatelessWidget {
       selfConsumption: project.finance.selfConsumption,
       degradation: project.finance.degradation,
     );
-    final lines = SolarSiteResolver.assumptionLines(site, hints);
+    final lines = [
+      ...SolarSiteResolver.assumptionLines(site, hints, losses: project.losses),
+      DcAc.describe(project),
+    ];
 
     return Glass(
       padding: const EdgeInsets.all(13),
