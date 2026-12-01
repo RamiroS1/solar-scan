@@ -121,7 +121,7 @@ Flujo completo: **Proyectos → Cliente → Medir → Diseñar → Números → 
 - No consulta PVGIS. Sin latitud, longitud y los 12 GHI mensuales la
   producción queda en cero: no hay una tabla de ciudad por defecto.
 - No hay mapa satelital (evita depender de una API key para que compile a la primera).
-- No persiste en disco: al cerrar la app se pierden los proyectos.
+- Los proyectos se guardan en el dispositivo (SQLite con Drift), también en la web.
 
 ---
 
