@@ -5,6 +5,7 @@ import '../domain/locale_config.dart';
 import '../models.dart';
 import '../painters.dart';
 import '../services.dart';
+import '../domain/catalog_validation.dart';
 import '../domain/dc_ac.dart';
 import '../widgets/loss_editor.dart';
 import '../widgets/proposal_sections.dart';
@@ -78,10 +79,44 @@ class _NumbersScreenState extends State<NumbersScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Label('anual'),
+                              const Label('kWp STC'),
+                              const SizedBox(height: 6),
+                              Readout(p.kwp.toStringAsFixed(2),
+                                  unit: 'kWp', size: 21),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Glass(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Label('kW AC'),
+                              const SizedBox(height: 6),
+                              Readout(
+                                  SystemQuote.resolveInverter(p)
+                                      .acKwForDisplay
+                                      .toStringAsFixed(1),
+                                  unit: 'kW',
+                                  size: 21),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(
+                        child: Glass(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Label('energia'),
                               const SizedBox(height: 6),
                               Readout(prod.annual.round().toString(),
-                                  unit: 'kWh', size: 21),
+                                  unit: 'kWh/ano', size: 21),
                             ],
                           ),
                         ),
@@ -101,6 +136,14 @@ class _NumbersScreenState extends State<NumbersScreen> {
                         ),
                       ),
                     ]),
+                    if (!p.module.isVerified || !checkPanel(p.module).passes)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Este panel esta sin verificar: la ficha no confirma la potencia.',
+                          style: TextStyle(fontSize: 12, color: T.clay),
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     Glass(
                       child: Column(

@@ -134,7 +134,10 @@ class _DesignScreenState extends State<DesignScreen> {
                       Row(children: [
                         const Expanded(child: Label('modulo')),
                         DropdownButton<PanelModule>(
-                          value: p.module,
+                          value: PanelModule.catalog
+                                  .where((m) => m.id == p.module.id)
+                                  .firstOrNull ??
+                              p.module,
                           underline: const SizedBox(),
                           isDense: true,
                           items: PanelModule.catalog

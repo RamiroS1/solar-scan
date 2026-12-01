@@ -35,8 +35,9 @@ class Production {
           tilt: f.tiltDeg,
           azimuth: f.azimuthDeg,
         );
-        final cellTemp = t[m] +
-            (p.module.noct - 20) / 0.8 * (tilted / 6.0).clamp(0.0, 1.5);
+        final noct = p.module.noct ?? 45;
+        final cellTemp =
+            t[m] + (noct - 20) / 0.8 * (tilted / 6.0).clamp(0.0, 1.5);
         final thermal =
             (1 + p.module.tempCoeff / 100 * (cellTemp - 25)).clamp(0.5, 1.1);
         monthly[m] += kwp *
