@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import 'catalog/catalog_codec.dart';
 import 'core.dart';
 import 'painters.dart';
 import 'screens/projects.dart';
 
-void main() => runApp(const SolarScanApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    applyCatalogJson(await rootBundle.loadString('assets/data/catalog.json'));
+  } catch (_) {}
+  runApp(const SolarScanApp());
+}
 
 class SolarScanApp extends StatefulWidget {
   const SolarScanApp({super.key});

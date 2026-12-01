@@ -44,10 +44,25 @@ class PanelModule {
   final double widthM;
   final double heightM;
   final double wp;
-  final double tempCoeff; // %/C
-  /// Temperatura de operación nominal de la celda, °C. 45 es el valor que
-  /// ya usaba el motor; no es la ficha de un modelo.
-  final double noct;
+  final double tempCoeff; // %/C de Pmax
+  /// Null si la ficha no trae NOCT. El motor usa 45 °C en ese caso.
+  final double? noct;
+  final double? efficiency;
+  final double? voc;
+  final double? isc;
+  final double? vmp;
+  final double? imp;
+  final double? tempCoeffVoc;
+  final double? tempCoeffIsc;
+  final double? powerToleranceW;
+  final double? firstYearDegradation;
+  final double? annualDegradation;
+  final int? cells;
+  final double? weightKg;
+  final String? datasheetUrl;
+  final String? verifiedOn;
+  /// "verificado" o "sin verificar".
+  final String verification;
 
   const PanelModule({
     required this.id,
@@ -57,46 +72,52 @@ class PanelModule {
     required this.heightM,
     required this.wp,
     this.tempCoeff = -0.35,
-    this.noct = 45,
+    this.noct,
+    this.efficiency,
+    this.voc,
+    this.isc,
+    this.vmp,
+    this.imp,
+    this.tempCoeffVoc,
+    this.tempCoeffIsc,
+    this.powerToleranceW,
+    this.firstYearDegradation,
+    this.annualDegradation,
+    this.cells,
+    this.weightKg,
+    this.datasheetUrl,
+    this.verifiedOn,
+    this.verification = 'sin verificar',
   });
 
   double get areaM2 => widthM * heightM;
   String get name => '$brand $model';
+  bool get isVerified => verification == 'verificado';
 
-  /// Referencia con nombre: los valores por defecto de un constructor deben
-  /// ser constantes, y `catalog[0]` no lo es (indexar no es const).
+  /// Medidas de la ficha TSM-NEG9R.25 450 W, no del ancho 1,096 m anterior.
   static const trina450 = PanelModule(
-      id: 'trina450',
-      brand: 'Trina',
-      model: 'Vertex S 450W',
-      widthM: 1.096,
-      heightM: 1.762,
-      wp: 450);
+    id: 'trina450',
+    brand: 'Trina',
+    model: 'Vertex S+ 450W',
+    widthM: 1.134,
+    heightM: 1.762,
+    wp: 450,
+    tempCoeff: -0.29,
+    noct: 43,
+    efficiency: 22.5,
+    voc: 52.9,
+    isc: 10.74,
+    vmp: 44.6,
+    imp: 10.09,
+    verification: 'verificado',
+  );
 
-  static const catalog = <PanelModule>[
-    trina450,
-    PanelModule(
-        id: 'jinko580',
-        brand: 'Jinko',
-        model: 'Tiger Neo 580W',
-        widthM: 1.134,
-        heightM: 2.278,
-        wp: 580),
-    PanelModule(
-        id: 'longi590',
-        brand: 'LONGi',
-        model: 'Hi-MO 6 590W',
-        widthM: 1.134,
-        heightM: 2.278,
-        wp: 590),
-    PanelModule(
-        id: 'canadian550',
-        brand: 'Canadian',
-        model: 'HiKu6 550W',
-        widthM: 1.134,
-        heightM: 2.278,
-        wp: 550),
-  ];
+  static List<PanelModule> get catalog => PanelCatalog.items;
+}
+
+class PanelCatalog {
+  static List<PanelModule>? loaded;
+  static List<PanelModule> get items => loaded ?? [PanelModule.trina450];
 }
 
 /// Zona de exclusion sobre el techo. Coordenadas en metros, plano horizontal.

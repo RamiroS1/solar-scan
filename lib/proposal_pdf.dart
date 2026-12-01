@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'domain/catalog_validation.dart';
 import 'domain/dc_ac.dart';
 import 'domain/load_sizing.dart';
 import 'domain/solar_site.dart';
@@ -91,9 +92,9 @@ Future<Uint8List> buildProposalPdf({
                   const pw.TextStyle(fontSize: 10, color: PdfColors.grey600)),
         pw.SizedBox(height: 18),
         pw.Row(children: [
-          _kpi('Potencia (kWp)', '${project.kwp.toStringAsFixed(2)} kWp', accent),
-          _kpi('Produccion', '${production.annual.round()} kWh/ano', accent),
-          _kpi('Paneles', '${project.panels.length}', accent),
+          _kpi('kWp STC', '${project.kwp.toStringAsFixed(2)} kWp', accent),
+          _kpi('kW AC', '${inv.acKwForDisplay.toStringAsFixed(1)} kW', accent),
+          _kpi('kWh/ano', '${production.annual.round()}', accent),
           _kpi(
               'Retorno',
               financial.payback >= 0
@@ -114,7 +115,7 @@ Future<Uint8List> buildProposalPdf({
         pw.SizedBox(height: 18),
         _title('Resumen tecnico', primary),
         _table([
-          ['Modulo', project.module.name],
+          ['Modulo', '${project.module.name} (${project.module.verification})'],
           ['Potencia por modulo', '${project.module.wp.round()} Wp'],
           ['Cantidad de modulos', '${project.panels.length}'],
           ['Potencia instalada (kWp)', '${project.kwp.toStringAsFixed(2)} kWp'],

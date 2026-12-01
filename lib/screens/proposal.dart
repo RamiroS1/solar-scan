@@ -10,6 +10,7 @@ import '../proposal_pdf.dart';
 import '../scene3d/scene_model.dart';
 import '../scene3d/scene_view.dart';
 import '../services.dart';
+import '../domain/catalog_validation.dart';
 import '../domain/load_sizing.dart';
 import '../widgets/proposal_sections.dart';
 
@@ -278,9 +279,13 @@ class _ProposalScreenState extends State<ProposalScreen> {
                     const SizedBox(height: 10),
                     Glass(
                       child: Column(children: [
-                        KV('Potencia instalada (kWp)',
+                        if (!p.module.isVerified || !checkPanel(p.module).passes)
+                          const KV('Panel', 'sin verificar'),
+                        KV('Potencia instalada (kWp STC)',
                             p.kwp.toStringAsFixed(2)),
-                        KV('Produccion anual estimada',
+                        KV('Potencia AC del inversor (kW)',
+                            inv.acKwForDisplay.toStringAsFixed(1)),
+                        KV('Energia estimada (kWh/ano)',
                             '${money(prod.annual)} kWh'),
                         KV('Inversion total', '$cur${money(fin.capex)}'),
                         KV(

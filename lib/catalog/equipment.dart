@@ -5,7 +5,22 @@ class Inverter {
   final String id;
   final String brand;
   final String model;
+  /// Potencia AC nominal. Es la que usa [selectForKwp].
   final double acKw;
+  final double? acKwMax;
+  final double? maxDcVoltage;
+  final double? mpptMinV;
+  final double? mpptMaxV;
+  final double? startupVoltage;
+  final double? maxInputCurrentA;
+  final int? mpptCount;
+  final int? inputsPerMppt;
+  final double? efficiency;
+  final String? outputVoltage;
+  final int? phases;
+  final String? datasheetUrl;
+  final String? verifiedOn;
+  final String verification;
   final int quantity;
 
   const Inverter({
@@ -13,12 +28,29 @@ class Inverter {
     required this.brand,
     required this.model,
     required this.acKw,
+    this.acKwMax,
+    this.maxDcVoltage,
+    this.mpptMinV,
+    this.mpptMaxV,
+    this.startupVoltage,
+    this.maxInputCurrentA,
+    this.mpptCount,
+    this.inputsPerMppt,
+    this.efficiency,
+    this.outputVoltage,
+    this.phases,
+    this.datasheetUrl,
+    this.verifiedOn,
+    this.verification = 'sin verificar',
     this.quantity = 1,
   });
 
   String get name => '$brand $model';
+  bool get isVerified => verification == 'verificado';
+  double get acKwForDisplay => acKwMax ?? acKw;
 
-  static const catalog = <Inverter>[
+  static List<Inverter>? loaded;
+  static const _builtin = <Inverter>[
     Inverter(id: 'fronius5', brand: 'Fronius', model: 'Primo 5.0', acKw: 5.0),
     Inverter(id: 'fronius8', brand: 'Fronius', model: 'Primo 8.2', acKw: 8.2),
     Inverter(id: 'huawei10', brand: 'Huawei', model: 'SUN2000-10KTL', acKw: 10.0),
@@ -26,6 +58,8 @@ class Inverter {
     Inverter(id: 'solaredge12', brand: 'SolarEdge', model: 'SE12.5K', acKw: 12.5),
     Inverter(id: 'solaredge20', brand: 'SolarEdge', model: 'SE20K', acKw: 20.0),
   ];
+
+  static List<Inverter> get catalog => loaded ?? _builtin;
 
   /// Elige el inversor de menor potencia AC que cubra al menos el 95 % del kWp.
   ///
@@ -61,11 +95,18 @@ class BatteryPack {
     required this.capacityKwh,
     required this.price,
     this.quantity = 1,
+    this.datasheetUrl,
+    this.verifiedOn,
+    this.verification = 'sin verificar',
   });
 
   String get name => '$brand $model';
+  final String? datasheetUrl;
+  final String? verifiedOn;
+  final String verification;
 
-  static const catalog = <BatteryPack>[
+  static List<BatteryPack>? loaded;
+  static const _builtin = <BatteryPack>[
     BatteryPack(
       id: 'byd10',
       brand: 'BYD',
@@ -88,4 +129,6 @@ class BatteryPack {
       price: 6500000,
     ),
   ];
+
+  static List<BatteryPack> get catalog => loaded ?? _builtin;
 }
