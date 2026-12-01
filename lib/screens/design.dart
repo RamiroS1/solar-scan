@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core.dart';
+import '../domain/load_sizing.dart';
 import '../models.dart';
 import '../painters.dart';
 import '../domain/area_capture.dart';
@@ -19,9 +20,36 @@ class DesignScreen extends StatefulWidget {
 class _DesignScreenState extends State<DesignScreen> {
   double _margin = 0.4;
   PanelOrientation? _orientation;
+  final _capCtrl = TextEditingController();
+  final _kwpCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _capCtrl.dispose();
+    _kwpCtrl.dispose();
+    super.dispose();
+  }
 
   LayoutOptions get _opts =>
       LayoutOptions(edgeMargin: _margin, orientation: _orientation);
+
+  void _layout(AppState state, Project project) {
+    state.repack(_opts);
+    final cap = project.panelCap;
+    if (cap != null && project.panels.length > cap) {
+      project.panels.removeRange(cap, project.panels.length);
+      state.touch();
+    }
+  }
+
+  int? _needed(Project project) {
+    if (project.consumptionMode == ConsumptionMode.loads) {
+      return LoadSizing.panelsForLoads(project);
+    }
+    if (project.annualConsumptionKwh <= 0) return null;
+    final kwp = SizingHints.suggestedKwp(project.annualConsumptionKwh);
+    return LoadSizing.panelCount(kwp: kwp, moduleWp: project.module.wp);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +59,8 @@ class _DesignScreenState extends State<DesignScreen> {
       return const Scaffold(body: Center(child: Text('Sin faldon medido')));
     }
     final facet = p.facets.first;
+    final fit = PanelLayout.pack(facet, p.module, _opts).length;
+    final needed = _needed(p);
     final gross = Geo.facetArea(facet);
     final usable = Geo.usableArea(facet);
     final used = p.panels.length * p.module.areaM2;
@@ -117,10 +147,32 @@ class _DesignScreenState extends State<DesignScreen> {
                           onChanged: (m) {
                             if (m == null) return;
                             p.module = m;
-                            state.repack(_opts);
+                            _layout(state, p);
                           },
                         ),
                       ]),
+                      const SizedBox(height: 8),
+                      _needLine(needed, fit),
+                      if (needed != null && fit < needed)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Con los que caben se cubre el ${(fit / needed * 100).round()} % del consumo.',
+                            style: const TextStyle(fontSize: 11.5, color: T.clay),
+                          ),
+                        ),
+                      if (needed != null && fit > needed)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Ghost(
+                            label: 'Dejar solo $needed',
+                            onTap: () {
+                              p.panelCap = needed;
+                              _layout(state, p);
+                            },
+                          ),
+                        ),
+                      _capField(state, p),
                       const Divider(color: T.hair, height: 14),
                       Row(children: [
                         SizedBox(
@@ -142,7 +194,7 @@ class _DesignScreenState extends State<DesignScreen> {
                               min: 0,
                               max: 1.2,
                               onChanged: (v) => setState(() => _margin = v),
-                              onChangeEnd: (v) => state.repack(_opts),
+                              onChangeEnd: (v) => _layout(state, p),
                             ),
                           ),
                         ),
@@ -161,7 +213,7 @@ class _DesignScreenState extends State<DesignScreen> {
                         Expanded(
                           child: _segment('Auto', _orientation == null, () {
                             setState(() => _orientation = null);
-                            state.repack(_opts);
+                            _layout(state, p);
                           }),
                         ),
                         const SizedBox(width: 5),
@@ -170,7 +222,7 @@ class _DesignScreenState extends State<DesignScreen> {
                               _orientation == PanelOrientation.portrait, () {
                             setState(
                                 () => _orientation = PanelOrientation.portrait);
-                            state.repack(_opts);
+                            _layout(state, p);
                           }),
                         ),
                         const SizedBox(width: 5),
@@ -179,7 +231,7 @@ class _DesignScreenState extends State<DesignScreen> {
                               _orientation == PanelOrientation.landscape, () {
                             setState(() =>
                                 _orientation = PanelOrientation.landscape);
-                            state.repack(_opts);
+                            _layout(state, p);
                           }),
                         ),
                       ]),
@@ -212,6 +264,62 @@ class _DesignScreenState extends State<DesignScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _needLine(int? needed, int fit) {
+    final text = needed == null
+        ? 'En el techo caben $fit paneles. Falta el GHI del sitio para calcular cuantos necesitas.'
+        : 'Necesitas $needed paneles; en el techo caben $fit.';
+    return Text(text,
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700));
+  }
+
+  Widget _capField(AppState state, Project project) {
+    return Column(
+      children: [
+        _miniField('Paneles', _capCtrl, (raw) {
+          final count = int.tryParse(raw);
+          project.panelCap = count;
+          _layout(state, project);
+        }),
+        _miniField('kWp objetivo', _kwpCtrl, (raw) {
+          final kwp = double.tryParse(raw.replaceAll(',', '.'));
+          if (kwp == null || kwp <= 0) {
+            project.panelCap = null;
+          } else {
+            project.panelCap = LoadSizing.panelCount(
+              kwp: kwp,
+              moduleWp: project.module.wp,
+            );
+          }
+          _layout(state, project);
+        }),
+      ],
+    );
+  }
+
+  Widget _miniField(
+      String label, TextEditingController controller, ValueChanged<String> onApply) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(children: [
+        Expanded(
+          child: Text(label,
+              style: const TextStyle(fontSize: 11.5, color: T.ink45)),
+        ),
+        SizedBox(
+          width: 72,
+          child: TextField(
+            controller: controller,
+            textAlign: TextAlign.right,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(fontFamily: T.mono, fontSize: 13),
+            decoration: const InputDecoration(isDense: true, hintText: 'auto'),
+            onSubmitted: onApply,
+          ),
+        ),
+      ]),
     );
   }
 

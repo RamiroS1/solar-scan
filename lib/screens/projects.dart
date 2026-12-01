@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../core.dart';
+import '../domain/load_sizing.dart';
 import '../domain/locale_config.dart';
 import '../domain/sizing.dart';
 import '../domain/solar_site.dart';
 import '../models.dart';
 import '../painters.dart';
+import '../widgets/load_table.dart';
 import '../widgets/solar_profile_form.dart';
 import 'capture.dart';
 
@@ -228,6 +230,9 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
   double? _latitude;
   double? _longitude;
   SolarSiteProfile? _solarSite;
+  ConsumptionMode _mode = ConsumptionMode.bill;
+  final List<LoadItem> _loads = [];
+  double _simultaneity = 1;
 
   @override
   void dispose() {
@@ -237,6 +242,48 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     _consumption.dispose();
     _tariff.dispose();
     super.dispose();
+  }
+
+  double _annualKwh() {
+    if (_mode == ConsumptionMode.loads) {
+      return LoadSizing.annualKwh(_loads);
+    }
+    return double.tryParse(_consumption.text) ?? 18576;
+  }
+
+  String _loadHint() {
+    final hours = LoadSizing.peakSunHours(_solarSite);
+    final daily = LoadSizing.dailyWh(_loads);
+    if (hours == null) {
+      return '${daily.round()} Wh/dia. Con el GHI del sitio se calcula cuantos paneles hacen falta.';
+    }
+    final kwp = LoadSizing.kwpForDailyWh(
+      dailyWh: daily,
+      peakSunHours: hours,
+    );
+    final panels = LoadSizing.panelCount(kwp: kwp, moduleWp: PanelModule.trina450.wp);
+    return '${daily.round()} Wh/dia · ${hours.toStringAsFixed(2)} h sol · '
+        'hacen falta $panels paneles de ${PanelModule.trina450.wp.round()} W '
+        'para cubrir el 90 %.';
+  }
+
+  Widget _modeChip(String label, ConsumptionMode mode) {
+    final on = _mode == mode;
+    return GestureDetector(
+      onTap: () => setState(() => _mode = mode),
+      child: Container(
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? Colors.white : T.ink.withOpacity(.06),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: on ? T.ink : T.ink45)),
+      ),
+    );
   }
 
   Widget _field(String label, TextEditingController c,
@@ -295,8 +342,35 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                     const SizedBox(height: 12),
                     const Label('consumo y tarifa'),
                     const SizedBox(height: 8),
-                    _field('CONSUMO ANUAL (kWh)', _consumption,
-                        type: TextInputType.number),
+                    Row(children: [
+                      Expanded(
+                        child: _modeChip('Recibo', ConsumptionMode.bill),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _modeChip('Cargas', ConsumptionMode.loads),
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
+                    if (_mode == ConsumptionMode.bill)
+                      _field('CONSUMO ANUAL (kWh)', _consumption,
+                          type: TextInputType.number)
+                    else ...[
+                      Glass(
+                        padding: const EdgeInsets.all(13),
+                        child: LoadTable(
+                          items: _loads,
+                          simultaneity: _simultaneity,
+                          onChanged: (items) => setState(() {}),
+                          onSimultaneity: (value) =>
+                              setState(() => _simultaneity = value),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(_loadHint(),
+                          style: const TextStyle(
+                              fontSize: 11.5, color: T.ink70)),
+                    ],
                     _field(
                         'TARIFA COP (por kWh)', _tariff,
                         type: const TextInputType.numberWithOptions(
@@ -308,38 +382,42 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                       child: SolarProfileForm(
                         address: _address.text,
                         onChanged: (lat, lon, profile) {
-                          _latitude = lat;
-                          _longitude = lon;
-                          _solarSite = profile;
+                          setState(() {
+                            _latitude = lat;
+                            _longitude = lon;
+                            _solarSite = profile;
+                          });
                         },
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Glass(
-                      padding: const EdgeInsets.all(13),
-                      child: Row(children: [
-                        Container(
-                            width: 5,
-                            height: 30,
-                            decoration: BoxDecoration(
-                                color: T.volt,
-                                borderRadius: BorderRadius.circular(9))),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Text(
-                            SizingHints.consumptionHint(Project(
-                              id: 'hint',
-                              customer: _customer.text,
-                              annualConsumptionKwh: double.tryParse(
-                                      _consumption.text) ??
-                                  18576,
-                            )),
-                            style: const TextStyle(
-                                fontSize: 11.5, color: T.ink70),
+                    if (_mode == ConsumptionMode.bill) ...[
+                      const SizedBox(height: 4),
+                      Glass(
+                        padding: const EdgeInsets.all(13),
+                        child: Row(children: [
+                          Container(
+                              width: 5,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                  color: T.volt,
+                                  borderRadius: BorderRadius.circular(9))),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Text(
+                              SizingHints.consumptionHint(Project(
+                                id: 'hint',
+                                customer: _customer.text,
+                                annualConsumptionKwh: double.tryParse(
+                                        _consumption.text) ??
+                                    18576,
+                              )),
+                              style: const TextStyle(
+                                  fontSize: 11.5, color: T.ink70),
+                            ),
                           ),
-                        ),
-                      ]),
-                    ),
+                        ]),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -357,8 +435,12 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                       phone: _phone.text.trim(),
                       latitude: _latitude,
                       longitude: _longitude,
-                      annualConsumptionKwh:
-                          double.tryParse(_consumption.text) ?? 18576,
+                      annualConsumptionKwh: _annualKwh(),
+                      consumptionMode: _mode,
+                      loads: _mode == ConsumptionMode.loads
+                          ? List<LoadItem>.from(_loads)
+                          : const [],
+                      simultaneity: _simultaneity,
                       solarSite: _solarSite == null
                           ? null
                           : SolarSiteResolver.fromManual(

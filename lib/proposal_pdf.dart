@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'domain/load_sizing.dart';
 import 'domain/solar_site.dart';
 import 'domain/system_quote.dart';
 import 'models.dart';
@@ -151,6 +152,41 @@ Future<Uint8List> buildProposalPdf({
           final parts = a.split(': ');
           return parts.length > 1 ? [parts.first, parts.sublist(1).join(': ')] : [a, ''];
         }).toList()),
+        if (project.consumptionMode == ConsumptionMode.loads &&
+            project.loads.isNotEmpty) ...[
+          pw.SizedBox(height: 18),
+          _title('Cuadro de cargas', primary),
+          _table([
+            for (final item in project.loads)
+              [
+                item.name,
+                '${item.quantity} x ${item.watts.round()} W, '
+                    '${item.hoursPerDay.toStringAsFixed(1)} h, '
+                    '${item.daysPerWeek.toStringAsFixed(0)} d/sem',
+              ],
+            [
+              'Energia diaria',
+              '${LoadSizing.dailyWh(project.loads).round()} Wh',
+            ],
+            [
+              'Energia mensual',
+              '${LoadSizing.monthlyKwh(project.loads).toStringAsFixed(1)} kWh',
+            ],
+            [
+              'Carga instalada',
+              '${LoadSizing.installedKw(project.loads).toStringAsFixed(2)} kW',
+            ],
+            [
+              'Demanda maxima',
+              '${LoadSizing.demandKw(project.loads, simultaneity: project.simultaneity).toStringAsFixed(2)} kW',
+            ],
+          ]),
+          pw.Text(
+            'Simultaneidad ${project.simultaneity.toStringAsFixed(2)}. '
+            'Las potencias marcadas sin verificar las escribio el proyecto.',
+            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+          ),
+        ],
         pw.SizedBox(height: 18),
         _title('Produccion estimada por mes', primary),
         _bars(production.monthly, primary),
