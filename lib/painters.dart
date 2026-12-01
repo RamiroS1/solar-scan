@@ -2,37 +2,56 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'core.dart';
+import 'data/app_database.dart';
 import 'models.dart';
 import 'services.dart';
 
-/// Estado de la aplicacion. Sin dependencias externas: un ChangeNotifier
-/// expuesto por InheritedNotifier basta para el alcance de esta version.
+/// Estado de la aplicacion. Si hay [database], cada cambio se guarda.
 class AppState extends ChangeNotifier {
   final List<Project> projects = [];
   Project? current;
+  final AppDatabase? database;
 
-  AppState() {
-    projects.addAll([
-      Project(
+  AppState({this.database, List<Project>? restored, bool seedExamples = true}) {
+    if (restored != null && restored.isNotEmpty) {
+      projects.addAll(restored);
+      return;
+    }
+    if (seedExamples) {
+      projects.addAll(_examples());
+      for (final project in projects) {
+        database?.upsertProject(project);
+      }
+    }
+  }
+
+  static List<Project> _examples() => [
+        Project(
           id: 'p1',
           customer: 'Taller Mendoza',
           address: 'Zona Industrial',
-          status: ProjectStatus.sent),
-      Project(
+          status: ProjectStatus.sent,
+        ),
+        Project(
           id: 'p2',
           customer: 'Casa Villalobos',
           address: 'Bogotá',
-          status: ProjectStatus.approved),
-    ]);
-  }
+          status: ProjectStatus.approved,
+        ),
+      ];
 
   void create(Project p) {
     projects.insert(0, p);
     current = p;
     notifyListeners();
+    database?.upsertProject(p);
   }
 
-  void touch() => notifyListeners();
+  void touch() {
+    notifyListeners();
+    final project = current;
+    if (project != null) database?.upsertProject(project);
+  }
 
   /// Recalcula el layout de todos los faldones.
   void repack(LayoutOptions opts) {
@@ -42,6 +61,7 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(p.facets.expand((f) => PanelLayout.pack(f, p.module, opts)));
     notifyListeners();
+    database?.upsertProject(p);
   }
 }
 
