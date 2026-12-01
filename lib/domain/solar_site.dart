@@ -1,4 +1,5 @@
 import 'locale_config.dart';
+import 'system_losses.dart';
 
 /// Perfil solar de un sitio. En esta etapa los 12 GHI los escribe el usuario:
 /// no hay tablas regionales en el código.
@@ -102,14 +103,16 @@ class SolarSiteResolver {
 
   static List<String> assumptionLines(
     SolarSiteProfile? site,
-    ProjectFinanceHints hints,
-  ) {
+    ProjectFinanceHints hints, {
+    SystemLosses losses = SystemLosses.standard,
+  }) {
     final money = LocaleConfig.current.currencyCode;
+    final lossPct = (losses.lossFraction * 100).toStringAsFixed(1);
     final shared = [
       'Moneda: $money',
       'Autoconsumo: ${(hints.selfConsumption * 100).round()} %',
       'Degradacion anual: ${(hints.degradation * 100).toStringAsFixed(1)} %',
-      'Perdidas del sistema: ~13.5 % combinadas',
+      'Perdidas del sistema: $lossPct %',
     ];
     if (site == null) {
       return [

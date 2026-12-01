@@ -5,6 +5,8 @@ import '../domain/locale_config.dart';
 import '../models.dart';
 import '../painters.dart';
 import '../services.dart';
+import '../domain/dc_ac.dart';
+import '../widgets/loss_editor.dart';
 import '../widgets/proposal_sections.dart';
 import '../widgets/solar_profile_form.dart';
 import 'proposal.dart';
@@ -142,6 +144,18 @@ class _NumbersScreenState extends State<NumbersScreen> {
                     ),
                     const SizedBox(height: 10),
                     Glass(
+                      child: LossEditor(
+                        losses: p.losses,
+                        onChanged: (losses) {
+                          p.losses = losses;
+                          state.touch();
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Glass(child: _dcAcCard(p)),
+                    const SizedBox(height: 10),
+                    Glass(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -219,6 +233,38 @@ class _NumbersScreenState extends State<NumbersScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _dcAcCard(Project project) {
+    final check = DcAc.of(project);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Label('relacion dc/ac'),
+        const SizedBox(height: 6),
+        Text(
+          project.kwp <= 0
+              ? 'Sin paneles todavia.'
+              : '${check.ratio.toStringAsFixed(2)} · ${check.inverter} · ${check.acKw.toStringAsFixed(1)} kW AC',
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'El inversor es el menor del catalogo con AC de al menos el 95 % del kWp. '
+          'Aviso si la relacion sale de ${project.dcAcMin.toStringAsFixed(2)} a ${project.dcAcMax.toStringAsFixed(2)}. '
+          'Ese rango es del proyecto, no de una norma.',
+          style: const TextStyle(fontSize: 11, color: T.ink70),
+        ),
+        if (check.outside)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text(
+              'La relacion DC/AC quedo fuera del rango.',
+              style: TextStyle(fontSize: 12, color: T.clay),
+            ),
+          ),
+      ],
     );
   }
 

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'catalog/equipment.dart';
 import 'domain/locale_config.dart';
 import 'domain/solar_site.dart';
+import 'domain/system_losses.dart';
 
 enum ProjectStatus { draft, sent, approved, installed }
 
@@ -44,6 +45,9 @@ class PanelModule {
   final double heightM;
   final double wp;
   final double tempCoeff; // %/C
+  /// Temperatura de operación nominal de la celda, °C. 45 es el valor que
+  /// ya usaba el motor; no es la ficha de un modelo.
+  final double noct;
 
   const PanelModule({
     required this.id,
@@ -53,6 +57,7 @@ class PanelModule {
     required this.heightM,
     required this.wp,
     this.tempCoeff = -0.35,
+    this.noct = 45,
   });
 
   double get areaM2 => widthM * heightM;
@@ -281,6 +286,10 @@ class Project {
   double simultaneity;
   /// Tope de paneles pedido a mano. Null = los que quepan.
   int? panelCap;
+  SystemLosses losses;
+  /// Aviso de relación DC/AC. Criterio del proyecto, no una norma.
+  double dcAcMin;
+  double dcAcMax;
   ProjectStatus status;
   FinancialInputs finance;
   DateTime createdAt;
@@ -310,6 +319,9 @@ class Project {
     List<LoadItem>? loads,
     this.simultaneity = 1,
     this.panelCap,
+    SystemLosses? losses,
+    this.dcAcMin = 1,
+    this.dcAcMax = 1.25,
     this.status = ProjectStatus.draft,
     FinancialInputs? finance,
     DateTime? createdAt,
@@ -321,6 +333,7 @@ class Project {
   })  : facets = facets ?? [],
         panels = panels ?? [],
         loads = loads ?? [],
+        losses = losses ?? SystemLosses.standard,
         finance = finance ?? FinancialInputs(),
         system = system ?? SystemConfiguration(),
         createdAt = createdAt ?? DateTime.now();

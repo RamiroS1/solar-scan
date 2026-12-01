@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'domain/dc_ac.dart';
 import 'domain/load_sizing.dart';
 import 'domain/solar_site.dart';
 import 'domain/system_quote.dart';
@@ -38,7 +39,10 @@ Future<Uint8List> buildProposalPdf({
     selfConsumption: project.finance.selfConsumption,
     degradation: project.finance.degradation,
   );
-  final assumptions = SolarSiteResolver.assumptionLines(site, hints);
+  final assumptions = [
+    ...SolarSiteResolver.assumptionLines(site, hints, losses: project.losses),
+    DcAc.describe(project),
+  ];
 
   doc.addPage(
     pw.MultiPage(
