@@ -47,7 +47,12 @@ class _DesignScreenState extends State<DesignScreen> {
       return LoadSizing.panelsForLoads(project);
     }
     if (project.annualConsumptionKwh <= 0) return null;
-    final kwp = SizingHints.suggestedKwp(project.annualConsumptionKwh);
+    final yieldKwh = SizingHints.specificYieldFor(project);
+    if (yieldKwh <= 0) return null;
+    final kwp = SizingHints.suggestedKwp(
+      project.annualConsumptionKwh,
+      specificYield: yieldKwh,
+    );
     return LoadSizing.panelCount(kwp: kwp, moduleWp: project.module.wp);
   }
 

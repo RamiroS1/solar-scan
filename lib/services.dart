@@ -2,6 +2,7 @@
 library services;
 
 export 'domain/area_capture.dart';
+export 'domain/climate_client.dart';
 export 'domain/finance.dart';
 export 'domain/geo.dart';
 export 'domain/dc_ac.dart';

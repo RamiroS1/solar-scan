@@ -1,19 +1,24 @@
-import 'dart:ui';
-
 import '../models.dart';
-import 'geo.dart';
+import 'load_sizing.dart';
 
 /// Sugerencias de dimensionamiento a partir del consumo declarado.
 class SizingHints {
-  static const defaultSpecificYield = 1500.0;
   static const defaultCoverage = 0.90;
   static const defaultUsableRatio = 0.85;
+
+  /// kWh/kWp/año a partir del GHI del sitio y de las pérdidas del proyecto.
+  /// Cero si el sitio todavía no tiene serie: no hay un rendimiento fijo.
+  static double specificYieldFor(Project p) {
+    final hours = LoadSizing.peakSunHours(p.solarSite);
+    if (hours == null) return 0;
+    return hours * LoadSizing.daysPerYear * p.losses.product;
+  }
 
   /// kWp sugerido para cubrir [annualKwh] con [coverage] del consumo.
   static double suggestedKwp(
     double annualKwh, {
     double coverage = defaultCoverage,
-    double specificYield = defaultSpecificYield,
+    required double specificYield,
   }) {
     if (annualKwh <= 0 || specificYield <= 0) return 0;
     return (annualKwh * coverage) / specificYield;
@@ -30,17 +35,26 @@ class SizingHints {
     return panelCount * module.areaM2 / usableRatio;
   }
 
-  /// Area REAL sugerida para un proyecto segun su consumo.
-  static double suggestedAreaForProject(Project p) =>
-      suggestedSlopedAreaM2(
-        suggestedKwp(p.annualConsumptionKwh),
+  /// Area REAL sugerida para un proyecto segun su consumo y el GHI del sitio.
+  static double suggestedAreaForProject(Project p) => suggestedSlopedAreaM2(
+        suggestedKwp(
+          p.annualConsumptionKwh,
+          specificYield: specificYieldFor(p),
+        ),
         p.module,
       );
 
   static String consumptionHint(Project p) {
-    final kwp = suggestedKwp(p.annualConsumptionKwh);
-    final area = suggestedSlopedAreaM2(kwp, p.module);
     if (p.annualConsumptionKwh <= 0) return '';
+    final yieldKwh = specificYieldFor(p);
+    if (yieldKwh <= 0) {
+      return 'Falta el GHI del sitio para estimar la potencia.';
+    }
+    final kwp = suggestedKwp(
+      p.annualConsumptionKwh,
+      specificYield: yieldKwh,
+    );
+    final area = suggestedSlopedAreaM2(kwp, p.module);
     return 'Consumo ${p.annualConsumptionKwh.round()} kWh/ano → '
         '~${kwp.toStringAsFixed(1)} kWp → ~${area.round()} m² de techo util';
   }

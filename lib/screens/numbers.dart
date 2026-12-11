@@ -177,6 +177,10 @@ class _NumbersScreenState extends State<NumbersScreen> {
                         longitude: p.longitude,
                         ghi: p.solarSite?.ghi,
                         address: p.address,
+                        onAddress: (value) {
+                          p.address = value;
+                          state.touch();
+                        },
                         onChanged: (lat, lon, profile) {
                           p.latitude = lat;
                           p.longitude = lon;
