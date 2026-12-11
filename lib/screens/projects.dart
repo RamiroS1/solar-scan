@@ -381,6 +381,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                       padding: const EdgeInsets.all(13),
                       child: SolarProfileForm(
                         address: _address.text,
+                        addressController: _address,
                         onChanged: (lat, lon, profile) {
                           setState(() {
                             _latitude = lat;
@@ -410,6 +411,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                                 annualConsumptionKwh: double.tryParse(
                                         _consumption.text) ??
                                     18576,
+                                solarSite: _solarSite,
                               )),
                               style: const TextStyle(
                                   fontSize: 11.5, color: T.ink70),
@@ -441,14 +443,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                           ? List<LoadItem>.from(_loads)
                           : const [],
                       simultaneity: _simultaneity,
-                      solarSite: _solarSite == null
-                          ? null
-                          : SolarSiteResolver.fromManual(
-                              latitude: _solarSite!.latitude,
-                              longitude: _solarSite!.longitude,
-                              ghiMonthly: _solarSite!.ghi,
-                              address: _address.text,
-                            ),
+                      solarSite: _solarSite,
                     );
                     p.finance.tariffPerKwh =
                         double.tryParse(_tariff.text.replaceAll(',', '.')) ??

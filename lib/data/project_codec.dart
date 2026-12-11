@@ -309,6 +309,8 @@ Map<String, dynamic> _siteToMap(SolarSiteProfile site) => {
       'temp': site.temp,
       'source': site.source,
       'outsideCountry': site.outsideCountry,
+      if (site.fetchedAt != null)
+        'fetchedAt': site.fetchedAt!.toUtc().toIso8601String(),
     };
 
 SolarSiteProfile _siteFromMap(Map<String, dynamic> json) => SolarSiteProfile(
@@ -325,4 +327,7 @@ SolarSiteProfile _siteFromMap(Map<String, dynamic> json) => SolarSiteProfile(
       ],
       source: json['source'] as String? ?? '',
       outsideCountry: json['outsideCountry'] as bool? ?? false,
+      fetchedAt: json['fetchedAt'] == null
+          ? null
+          : DateTime.parse(json['fetchedAt'] as String),
     );

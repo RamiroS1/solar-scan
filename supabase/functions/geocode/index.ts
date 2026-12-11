@@ -32,10 +32,15 @@ Deno.serve(async (req) => {
         headers: {
           'User-Agent': APP_USER_AGENT,
           Accept: 'application/json',
+          'Accept-Language': 'es',
+          Referer: 'https://github.com/RamiroS1/solar-scan',
         },
       },
     );
-    if (!response.ok) throw new Error(`Nominatim ${response.status}`);
+    if (!response.ok) {
+      const detail = (await response.text()).replace(/\s+/g, ' ').slice(0, 180);
+      throw new Error(`Nominatim ${response.status}${detail ? `: ${detail}` : ''}`);
+    }
     const hit = parseNominatim(await response.json());
     if (!hit) return json({ error: 'Sin resultados en Colombia' }, 404);
 

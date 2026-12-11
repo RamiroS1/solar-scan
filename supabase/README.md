@@ -4,6 +4,20 @@ Supabase guarda el catálogo y la caché de irradiancia y geocodificación. Las 
 
 No hay llaves en este repositorio. `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` las inyecta Supabase al desplegar la función. La app, más adelante, solo usará la URL y la llave pública.
 
+## Proyecto desplegado
+
+El proyecto en uso es `unvcomcxmnwvwtqgaxcs` (`https://unvcomcxmnwvwtqgaxcs.supabase.co`), en `us-west-2`. La migración del catálogo y las tres funciones ya están aplicadas ahí. La app no guarda la llave: se pasa al arrancar.
+
+```bash
+flutter run \
+  --dart-define=SUPABASE_URL=https://unvcomcxmnwvwtqgaxcs.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=LA_LLAVE_PUBLICA
+```
+
+`LA_LLAVE_PUBLICA` es la anon key del dashboard, en Project Settings → API. No es la service role.
+
+Nominatim responde 403 desde las Edge Functions: la política de OSM niega el uso del servidor público desde un hosting. La función devuelve ese texto. Coordenadas y el pin siguen pidiendo irradiancia a PVGIS.
+
 ## Qué hay que ejecutar
 
 Esto no se puede hacer desde el repo: hace falta un proyecto de Supabase.
