@@ -76,6 +76,8 @@ Pérdidas desglosadas y editables (`SystemLosses`): suciedad, desajuste, cablead
 
 Aceptación: diferencia anual contra PVcalc menor a 5 % en al menos cinco ciudades colombianas, o se documenta la causa. Cambiar una pérdida cambia el kWh/año y el texto del PDF. Hay pruebas de `solar.dart` y `production.dart`.
 
+Contraste del 12 de diciembre de 2026, PVGIS 5.3 ERA5, sistema de 5 kWp a 10° con azimut 180, pérdidas 14,6 %, coeficiente −0,35 %/°C y NOCT 45 °C. Puntos: Bogotá 4,711 / −74,072, Medellín 6,248 / −75,565, Cali 3,452 / −76,532, Barranquilla 10,969 / −74,781 y Valledupar 10,463 / −73,253. El plano inclinado anual del motor queda a menos de 1 % de `H(i)_y` en las cinco. La energía anual queda en +3,6 %, +4,3 %, +0,7 % y +3,6 % en Bogotá, Medellín, Barranquilla y Valledupar. Cali queda en +5,4 %. La causa es el modelo de módulo: PVcalc descuenta la incidencia (cerca de −3 %) y una pérdida térmica y de baja irradiancia mayor que el coeficiente lineal a temperatura templada. No se agrega un factor para forzar el 5 %. La serie y la respuesta de PVcalc están en `test/fixtures/pvcalc_contrast.json`.
+
 ## R4. Catálogo con fichas técnicas
 
 Paneles, inversores y baterías salen del código hacia JSON, con copia local. Cada panel lleva los datos STC (Pmax, Voc, Isc, Vmp, Imp, eficiencia, coeficientes, NOCT, tolerancia, degradación, celdas, peso, dimensiones, enlace a la ficha y fecha). Validar eficiencia contra `Pmax / (ancho × alto × 1.000)` dentro de 0,5 puntos, y `Vmp × Imp` contra Pmax dentro de 1 %. Lo que no tenga ficha queda "sin verificar". En Números y en la propuesta se separan kWp STC, kW AC del inversor y kWh/año.
@@ -110,7 +112,7 @@ Aceptación: 5 bombillos de 10 W por 5 h y una nevera de 150 W por 8 h dan 1.450
 |------|----------|
 | País | Colombia. Nada de Costa Rica en el dominio |
 | Irradiancia | PVGIS 5.3 principal, NASA POWER respaldo. Hasta ese paso, GHI manual |
-| Precisión | Menos de 5 % contra PVcalc, o se documenta la causa |
+| Precisión | Menos de 5 % contra PVcalc, o se documenta la causa. El contraste de diciembre de 2026 deja a Cali en +5,4 % por incidencia y temperatura; ver R3 |
 | Pérdidas | Las actuales (14,6 %), luego desglosadas y editables |
 | Tarifa y COP/Wp | Parámetros del proyecto. Defecto 0, no una cifra de mercado inventada |
 | Catálogo | Los equipos actuales, verificados contra ficha o marcados "sin verificar" |

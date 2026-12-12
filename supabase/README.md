@@ -59,6 +59,7 @@ Bogotá, 4,711 / −74,072, el 1 de diciembre de 2026. Los JSON están en `fixtu
 - PVGIS `T2m` ya es °C.
 - NASA `ALLSKY_SFC_SW_DWN` ya es kWh/m²/día. `T2M` es °C.
 - PVcalc `outputs.totals.fixed.E_y` es kWh/año. En ese punto, 5 kWp, 10° al sur y 14,6 % de pérdidas dieron 6563,51 kWh/año.
+- El contraste del paso 9 repite ese sistema en cinco ciudades. El plano inclinado del motor queda a menos de 1 % de `H(i)_y`. La energía queda dentro del 5 % en Bogotá, Medellín, Barranquilla y Valledupar. Cali queda en +5,4 %: PVcalc resta la incidencia y una pérdida térmica que el coeficiente lineal −0,35 %/°C no alcanza. Los números están en `test/fixtures/pvcalc_contrast.json`.
 - Nominatim devuelve `lat` y `lon` como texto.
 
 En ese mismo punto NASA dio una temperatura de unos 19 °C y PVGIS, a 2555 m, unos 12 °C. Por eso PVGIS es la fuente principal.
