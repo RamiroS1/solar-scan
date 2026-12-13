@@ -156,6 +156,23 @@ class OutlineEditor {
     return true;
   }
 
+  /// Escala toda la figura para que [edge] mida [lengthM]. El vértice inicial
+  /// de ese lado no se mueve. Sirve para calibrar un trazado con un lado real.
+  bool calibrateToKnownSide(int edge, double lengthM) {
+    if (lengthM <= 0 || vertices.length < 2) return false;
+    if (edge < 0 || edge >= vertices.length) return false;
+    final anchor = vertices[edge];
+    final next = vertices[(edge + 1) % vertices.length];
+    final len = (next - anchor).distance;
+    if (len < 1e-9) return false;
+    final scale = lengthM / len;
+    endDrag();
+    _remember();
+    vertices = [for (final point in vertices) anchor + (point - anchor) * scale];
+    selectedEdge = edge;
+    return true;
+  }
+
   /// Mueve el extremo del lado para que mida [lengthM], sin cambiar el origen.
   bool setEdgeLength(int edge, double lengthM) {
     if (lengthM <= 0 || vertices.length < 2) return false;

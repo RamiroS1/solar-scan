@@ -20,6 +20,7 @@ class DesignScreen extends StatefulWidget {
 class _DesignScreenState extends State<DesignScreen> {
   double _margin = 0.4;
   PanelOrientation? _orientation;
+  int _shown = 0;
   final _capCtrl = TextEditingController();
   final _kwpCtrl = TextEditingController();
 
@@ -63,11 +64,21 @@ class _DesignScreenState extends State<DesignScreen> {
     if (p == null || p.facets.isEmpty) {
       return const Scaffold(body: Center(child: Text('Sin faldon medido')));
     }
-    final facet = p.facets.first;
-    final fit = PanelLayout.pack(facet, p.module, _opts).length;
+    final shown = _shown.clamp(0, p.facets.length - 1);
+    final facet = p.facets[shown];
+    final fit = p.facets.fold<int>(
+      0,
+      (sum, item) => sum + PanelLayout.pack(item, p.module, _opts).length,
+    );
     final needed = _needed(p);
-    final gross = Geo.facetArea(facet);
-    final usable = Geo.usableArea(facet);
+    final gross = p.facets.fold<double>(
+      0,
+      (sum, item) => sum + Geo.facetArea(item),
+    );
+    final usable = p.facets.fold<double>(
+      0,
+      (sum, item) => sum + Geo.usableArea(item),
+    );
     final used = p.panels.length * p.module.areaM2;
 
     return Ambient(
@@ -78,6 +89,24 @@ class _DesignScreenState extends State<DesignScreen> {
           top: false,
           child: Column(
             children: [
+              if (p.facets.length > 1)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (var i = 0; i < p.facets.length; i++)
+                        GestureDetector(
+                          onTap: () => setState(() => _shown = i),
+                          child: Chip2(
+                            p.facets[i].name,
+                            color: i == shown ? T.volt : T.ink45,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -100,7 +129,10 @@ class _DesignScreenState extends State<DesignScreen> {
                           size: Size.infinite,
                           painter: RoofPainter(
                             facet: facet,
-                            panels: p.panels,
+                            panels: [
+                              for (final panel in p.panels)
+                                if (panel.facetId == facet.id) panel,
+                            ],
                             module: p.module,
                             pxPerM: scale,
                             origin: Offset(
@@ -244,6 +276,9 @@ class _DesignScreenState extends State<DesignScreen> {
                         ),
                       ]),
                       const SizedBox(height: 12),
+                      if (p.facets.length > 1)
+                        KV(facet.name,
+                            '${Geo.facetArea(facet).toStringAsFixed(1)} m\u00B2'),
                       KV('Area bruta', '${gross.toStringAsFixed(1)} m\u00B2'),
                       KV('Area util', '${usable.toStringAsFixed(1)} m\u00B2',
                           color: T.volt),

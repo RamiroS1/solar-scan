@@ -7,6 +7,7 @@ import '../models.dart';
 import '../painters.dart';
 import '../services.dart';
 import '../widgets/proposal_sections.dart';
+import '../widgets/satellite_roof_map.dart';
 import 'design.dart';
 
 /// Captura del faldón. El contorno se dibuja y después se edita: vértices,
@@ -34,6 +35,19 @@ class _CaptureScreenState extends State<CaptureScreen> {
   bool _editingRoof = false;
   bool _placingObstacle = false;
   bool _hadPanels = false;
+
+  final List<_StoredFacet> _facets = [
+    _StoredFacet(
+      id: 'f1',
+      name: 'Faldon 1',
+      outline: [],
+      obstacles: [],
+      tilt: 20,
+      azimuth: 180,
+    ),
+  ];
+  int _facetIndex = 0;
+  bool _satellite = false;
 
   double _tilt = 20;
   double _azimuth = 180;
@@ -88,25 +102,30 @@ class _CaptureScreenState extends State<CaptureScreen> {
       }
     }
 
-    if (p.facets.isNotEmpty) {
-      final f = p.facets.first;
-      _roof.vertices
-        ..clear()
-        ..addAll(f.outline);
-      _obstacles
-        ..clear()
-        ..addAll(f.obstacles.map((o) {
-          final editor = OutlineEditor(o.outline)..snapStep = _roof.snapStep;
-          return editor;
-        }));
-      _tilt = f.tiltDeg;
-      _azimuth = f.azimuthDeg;
-      _editingRoof = f.outline.length >= 3;
-      _syncRectangleFieldsFromOutline();
-    } else if (_drawMode == RoofDrawMode.rectangle) {
-      _applyRectangleFromFields(record: false);
+    _facets.clear();
+    if (p.facets.isEmpty) {
+      _facets.add(_StoredFacet(
+        id: 'f1',
+        name: 'Faldon 1',
+        outline: [],
+        obstacles: [],
+        tilt: 20,
+        azimuth: 180,
+      ));
+      _facetIndex = 0;
+      _tilt = 20;
+      _azimuth = 180;
+      _roof.vertices.clear();
+      _obstacles.clear();
+      if (_drawMode == RoofDrawMode.rectangle) {
+        _applyRectangleFromFields(record: false);
+      } else {
+        _editingRoof = false;
+      }
     } else {
-      _editingRoof = false;
+      _facets.addAll(p.facets.map(_storedFrom));
+      _facetIndex = 0;
+      _loadStored(_facets.first);
     }
     if (mounted) setState(() {});
   }
@@ -478,7 +497,29 @@ class _CaptureScreenState extends State<CaptureScreen> {
                     borderRadius: BorderRadius.circular(22),
                     child: ColoredBox(
                       color: Colors.white.withOpacity(.45),
-                      child: LayoutBuilder(builder: (context, c) {
+                      child: _showSatellite(project)
+                          ? SatelliteRoofMap(
+                              urlTemplate: SatelliteTiles.configured!,
+                              originLat: project!.latitude!,
+                              originLon: project.longitude!,
+                              vertices: _placingObstacle
+                                  ? _draft.vertices
+                                  : _roof.vertices,
+                              onTapMeters: (_placingRoof || _placingObstacle)
+                                  ? (meters) {
+                                      setState(() {
+                                        if (_placingRoof) {
+                                          _roof.addVertex(meters);
+                                          _active = _roof;
+                                        } else {
+                                          _draft.addVertex(meters);
+                                          _active = _draft;
+                                        }
+                                      });
+                                    }
+                                  : null,
+                            )
+                          : LayoutBuilder(builder: (context, c) {
                         _canvasSize = Size(c.maxWidth, c.maxHeight);
                         return Listener(
                           behavior: HitTestBehavior.opaque,
@@ -517,7 +558,47 @@ class _CaptureScreenState extends State<CaptureScreen> {
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (var i = 0; i < _facets.length; i++)
+                      GestureDetector(
+                        onTap: () => _showFacet(i),
+                        child: Chip2(
+                          _facets[i].name,
+                          color: i == _facetIndex ? T.volt : T.ink45,
+                        ),
+                      ),
+                    GestureDetector(
+                      onTap: _roof.vertices.length >= 3 ? _addFacet : null,
+                      child: Chip2(
+                        'Otro faldon',
+                        color: _roof.vertices.length >= 3 ? T.ink70 : T.ink45,
+                      ),
+                    ),
+                    if (_facets.length > 1)
+                      GestureDetector(
+                        onTap: _removeFacet,
+                        child: const Chip2('Quitar', color: T.clay),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Row(children: [
+                  if (_canUseSatellite(project)) ...[
+                    GestureDetector(
+                      onTap: () => setState(() => _satellite = !_satellite),
+                      child: Chip2(
+                        _satellite ? 'Lienzo' : 'Satelite',
+                        color: T.sun,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Chip2(
                     _placingObstacle
                         ? 'Marcando obstaculo'
@@ -612,28 +693,134 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
+  bool _canUseSatellite(Project? project) {
+    final latitude = project?.latitude;
+    final longitude = project?.longitude;
+    return SatelliteTiles.configured != null &&
+        latitude != null &&
+        longitude != null;
+  }
+
+  bool _showSatellite(Project? project) =>
+      _satellite && _canUseSatellite(project);
+
+  void _loadStored(_StoredFacet facet) {
+    _roof.vertices
+      ..clear()
+      ..addAll(facet.outline);
+    _obstacles
+      ..clear()
+      ..addAll(facet.obstacles.map(
+        (obstacle) => OutlineEditor(obstacle.outline)..snapStep = _roof.snapStep,
+      ));
+    _tilt = facet.tilt;
+    _azimuth = facet.azimuth;
+    _editingRoof = facet.outline.length >= 3;
+    _active = _roof;
+    _syncRectangleFieldsFromOutline();
+  }
+
+  void _commitActive() {
+    if (_facets.isEmpty) return;
+    final current = _facets[_facetIndex];
+    current.outline = List.of(_roof.vertices);
+    current.tilt = _tilt;
+    current.azimuth = _azimuth;
+    current.obstacles = [
+      for (var i = 0; i < _obstacles.length; i++)
+        Obstacle(
+          id: 'obs$i',
+          label: 'Obstaculo ${i + 1}',
+          outline: List.of(_obstacles[i].vertices),
+          heightM: 1,
+        ),
+    ];
+  }
+
+  _StoredFacet _storedFrom(RoofFacet facet) => _StoredFacet(
+        id: facet.id,
+        name: facet.name,
+        outline: List.of(facet.outline),
+        obstacles: [
+          for (final obstacle in facet.obstacles)
+            Obstacle(
+              id: obstacle.id,
+              label: obstacle.label,
+              outline: List.of(obstacle.outline),
+              heightM: obstacle.heightM,
+              clearanceM: obstacle.clearanceM,
+            ),
+        ],
+        tilt: facet.tiltDeg,
+        azimuth: facet.azimuthDeg,
+      );
+
+  void _showFacet(int index) {
+    if (index == _facetIndex || index < 0 || index >= _facets.length) return;
+    _commitActive();
+    setState(() {
+      _facetIndex = index;
+      _loadStored(_facets[index]);
+      _draft.vertices.clear();
+      _placingObstacle = false;
+    });
+  }
+
+  void _addFacet() {
+    if (_roof.vertices.length < 3) return;
+    _commitActive();
+    var n = 1;
+    while (_facets.any((facet) => facet.id == 'f$n')) {
+      n++;
+    }
+    _facets.add(_StoredFacet(
+      id: 'f$n',
+      name: 'Faldon ${_facets.length + 1}',
+      outline: [],
+      obstacles: [],
+      tilt: _tilt,
+      azimuth: _azimuth,
+    ));
+    _facetIndex = _facets.length - 1;
+    _roof.vertices.clear();
+    _obstacles.clear();
+    _draft.vertices.clear();
+    _placingObstacle = false;
+    _active = _roof;
+    _editingRoof = false;
+    if (_drawMode == RoofDrawMode.rectangle) {
+      _applyRectangleFromFields(record: false);
+    } else {
+      setState(() {});
+    }
+  }
+
+  void _removeFacet() {
+    if (_facets.length < 2) return;
+    setState(() {
+      _facets.removeAt(_facetIndex);
+      if (_facetIndex >= _facets.length) _facetIndex = _facets.length - 1;
+      _loadStored(_facets[_facetIndex]);
+      _draft.vertices.clear();
+      _placingObstacle = false;
+    });
+  }
+
   void _goDesign(AppState state, Project project) {
     final hadPanels = project.panels.isNotEmpty;
     project.drawMode = _drawMode;
     project.targetAreaM2 = _targetArea;
+    _commitActive();
     project.facets
       ..clear()
-      ..add(RoofFacet(
-        id: 'f1',
-        name: 'Faldon principal',
-        outline: List.of(_roof.vertices),
-        tiltDeg: _tilt,
-        azimuthDeg: _azimuth,
-        obstacles: [
-          for (var i = 0; i < _obstacles.length; i++)
-            Obstacle(
-              id: 'obs$i',
-              label: 'Obstaculo ${i + 1}',
-              outline: List.of(_obstacles[i].vertices),
-              heightM: 1,
-            ),
-        ],
-      ));
+      ..addAll(_facets.map((stored) => RoofFacet(
+            id: stored.id,
+            name: stored.name,
+            outline: List.of(stored.outline),
+            tiltDeg: stored.tilt,
+            azimuthDeg: stored.azimuth,
+            obstacles: stored.obstacles,
+          )));
     state.repack(const LayoutOptions());
     if (hadPanels) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -761,12 +948,28 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 ),
             ],
           ),
-          if (edge != null)
+          if (edge != null) ...[
             _dimField('Largo del lado ${edge + 1} (m)', _edgeCtrl, () {
               final value = double.tryParse(_edgeCtrl.text.replaceAll(',', '.'));
               if (value == null) return;
               setState(() => _focus.setEdgeLength(edge, value));
             }),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () {
+                  final value =
+                      double.tryParse(_edgeCtrl.text.replaceAll(',', '.'));
+                  if (value == null) return;
+                  setState(() {
+                    _focus.calibrateToKnownSide(edge, value);
+                    _syncRectangleFieldsFromOutline();
+                  });
+                },
+                child: const Text('Calibrar figura'),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -977,4 +1180,22 @@ class _HandlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _HandlePainter old) => true;
+}
+
+class _StoredFacet {
+  final String id;
+  String name;
+  List<Offset> outline;
+  List<Obstacle> obstacles;
+  double tilt;
+  double azimuth;
+
+  _StoredFacet({
+    required this.id,
+    required this.name,
+    required this.outline,
+    required this.obstacles,
+    required this.tilt,
+    required this.azimuth,
+  });
 }

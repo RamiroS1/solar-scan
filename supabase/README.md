@@ -11,8 +11,12 @@ El proyecto en uso es `unvcomcxmnwvwtqgaxcs` (`https://unvcomcxmnwvwtqgaxcs.supa
 ```bash
 flutter run \
   --dart-define=SUPABASE_URL=https://unvcomcxmnwvwtqgaxcs.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=LA_LLAVE_PUBLICA
+  --dart-define=SUPABASE_ANON_KEY=LA_LLAVE_PUBLICA \
+  --dart-define=SATELLITE_TILE_URL='https://tiles.example/{token}/{z}/{x}/{y}.png' \
+  --dart-define=SATELLITE_TILE_TOKEN=EL_TOKEN
 ```
+
+`SATELLITE_TILE_URL` y `SATELLITE_TILE_TOKEN` son del paso 10. Si la URL no trae `{token}`, el token puede omitirse. Sin URL, la medición usa el lienzo en blanco.
 
 `LA_LLAVE_PUBLICA` es la anon key del dashboard, en Project Settings → API. No es la service role.
 
