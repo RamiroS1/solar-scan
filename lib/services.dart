@@ -7,6 +7,8 @@ export 'domain/finance.dart';
 export 'domain/geo.dart';
 export 'domain/dc_ac.dart';
 export 'domain/layout.dart';
+export 'domain/local_frame.dart';
+export 'domain/satellite_tiles.dart';
 export 'domain/load_sizing.dart';
 export 'domain/outline_editor.dart';
 export 'domain/locale_config.dart';

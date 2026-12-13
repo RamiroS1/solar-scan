@@ -204,7 +204,7 @@ Setup de labels/milestones: [GITHUB_SETUP.md](./GITHUB_SETUP.md)
 
 ## Plan V2
 
-Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 6 no necesitan backend. Los pasos 1 a 8 están en `main`. El paso 9 contrasta el motor con PVcalc: cuatro ciudades quedan dentro del 5 % y Cali queda en +5,4 % por el modelo de módulo, no por el plano inclinado.
+Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 6 no necesitan backend. Los pasos 1 a 9 están en `main`. El paso 10 mide sobre teselas satelitales cuando hay URL, convierte los vértices a metros locales, calibra con un lado conocido y guarda varios faldones. Sin URL sigue el lienzo.
 
 | Paso | Entrega | Requerimiento | Depende de | Tickets |
 |------|---------|---------------|------------|---------|

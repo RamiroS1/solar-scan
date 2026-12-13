@@ -116,7 +116,9 @@ Aceptación: 5 bombillos de 10 W por 5 h y una nevera de 150 W por 8 h dan 1.450
 | Pérdidas | Las actuales (14,6 %), luego desglosadas y editables |
 | Tarifa y COP/Wp | Parámetros del proyecto. Defecto 0, no una cifra de mercado inventada |
 | Catálogo | Los equipos actuales, verificados contra ficha o marcados "sin verificar" |
-| Mapas | `flutter_map` y teselas satelitales, token por configuración |
+| Mapas | `flutter_map`. URL en `SATELLITE_TILE_URL` y token en `SATELLITE_TILE_TOKEN`. Si la URL trae `{token}`, se sustituye. Sin URL, el lienzo de R5A |
+| Metros locales | Radio ecuatorial WGS84, 6.378.137 m. Origen: latitud y longitud del proyecto. x al este, y al norte |
+| Calibración | Un lado conocido escala toda la figura. El vértice inicial de ese lado queda fijo |
 | Geocodificación | Nominatim detrás del backend, limitado a Colombia |
 | Backend | Supabase: Postgres, Auth y Edge Functions, en `supabase/` |
 | Plataformas | Android y web |

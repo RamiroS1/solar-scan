@@ -150,4 +150,20 @@ void main() {
     expect(hit.kind, OutlineHitKind.vertex);
     expect(hit.index, 1);
   });
+
+  test('a known side scales the whole figure and keeps the anchor', () {
+    final editor = OutlineEditor(const [
+      Offset(0, 0),
+      Offset(10, 0),
+      Offset(10, 10),
+      Offset(0, 10),
+    ]);
+    expect(editor.calibrateToKnownSide(0, 20), isTrue);
+    expect(editor.vertices[0], const Offset(0, 0));
+    expect(editor.vertices[1], const Offset(20, 0));
+    expect(editor.vertices[2], const Offset(20, 20));
+    expect(editor.vertices[3], const Offset(0, 20));
+    expect(editor.area, closeTo(400, 1e-6));
+    expect(editor.edgeLengths[2], closeTo(20, 1e-6));
+  });
 }
