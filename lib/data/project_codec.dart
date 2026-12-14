@@ -276,6 +276,8 @@ Map<String, dynamic> _systemToMap(SystemConfiguration system) => {
       'includeBattery': system.includeBattery,
       'batteryId': system.batteryId,
       'inverterId': system.inverterId,
+      if (system.designMinC != null) 'designMinC': system.designMinC,
+      if (system.designMaxC != null) 'designMaxC': system.designMaxC,
       'panelShare': system.pricing.panelShare,
       'inverterShare': system.pricing.inverterShare,
       'mountingShare': system.pricing.mountingShare,
@@ -290,6 +292,8 @@ SystemConfiguration _systemFromMap(Map<String, dynamic>? json) {
     includeBattery: json['includeBattery'] as bool? ?? false,
     batteryId: json['batteryId'] as String?,
     inverterId: json['inverterId'] as String?,
+    designMinC: (json['designMinC'] as num?)?.toDouble(),
+    designMaxC: (json['designMaxC'] as num?)?.toDouble(),
     pricing: PricingShares(
       panelShare: (json['panelShare'] as num?)?.toDouble() ?? 0.52,
       inverterShare: (json['inverterShare'] as num?)?.toDouble() ?? 0.14,

@@ -48,6 +48,7 @@ Future<Uint8List> buildProposalPdf({
       shadeLines: production.shadeLines,
     ),
     DcAc.describe(project),
+    ...StringPlan.assumptionLines(project),
   ];
 
   doc.addPage(

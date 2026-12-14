@@ -159,6 +159,7 @@ class CalculationAssumptionsSection extends StatelessWidget {
         shadeLines: shadeLines,
       ),
       DcAc.describe(project),
+      ...StringPlan.assumptionLines(project),
     ];
 
     return Glass(

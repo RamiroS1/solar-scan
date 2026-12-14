@@ -31,6 +31,8 @@ void main() {
     expect(restored.module.wp, 450);
     expect(restored.finance.tariffPerKwh, 700);
     expect(restored.system.inverterId, 'fronius5');
+    expect(restored.system.designMinC, 8);
+    expect(restored.system.designMaxC, 40);
     expect(restored.panelCap, 8);
     expect(encodeProject(restored), encodeProject(original));
   });
@@ -82,7 +84,9 @@ Project _sample() {
   project.system
     ..includeBattery = true
     ..batteryId = 'byd10'
-    ..inverterId = 'fronius5';
+    ..inverterId = 'fronius5'
+    ..designMinC = 8
+    ..designMaxC = 40;
   project.facets.add(RoofFacet(
     id: 'f1',
     name: 'Agua sur',
