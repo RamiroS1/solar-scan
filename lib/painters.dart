@@ -164,11 +164,8 @@ class RoofPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
-    for (final p in panels) {
-      final corners = PanelLayout.cornersOf(p, module)
-          .map((c) => Geo.fromRoof(c, facet.azimuthDeg, facet.tiltDeg))
-          .map(_p)
-          .toList();
+    for (final ring in FacetPlan.moduleRings(facet, panels, module)) {
+      final corners = ring.map(_p).toList();
       final path = Path()..moveTo(corners[0].dx, corners[0].dy);
       for (final c in corners.skip(1)) {
         path.lineTo(c.dx, c.dy);
