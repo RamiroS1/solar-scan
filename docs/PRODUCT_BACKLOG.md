@@ -204,7 +204,7 @@ Setup de labels/milestones: [GITHUB_SETUP.md](./GITHUB_SETUP.md)
 
 ## Plan V2
 
-Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 6 no necesitan backend. Los pasos 1 a 11 están en `main`. El paso 12 arma los strings con Voc, la ventana MPPT y la corriente de entrada. El plano unifilar espera al paso 13.
+Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 6 no necesitan backend. Los pasos 1 a 12 están en `main`. El paso 13 agrega el unifilar en PDF, en borrador y con marca de agua. Las cuentas quedan en el paso 14.
 
 | Paso | Entrega | Requerimiento | Depende de | Tickets |
 |------|---------|---------------|------------|---------|

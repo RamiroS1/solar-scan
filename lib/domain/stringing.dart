@@ -33,7 +33,7 @@ class StringPlan {
   String get summary {
     if (!hasSeries) return 'Strings: sin configuracion';
     final leftover = unusedModules > 0 ? ' · sobran $unusedModules' : '';
-    return '$modulesInSeries en serie × $parallelStrings strings$leftover';
+    return '$modulesInSeries en serie x $parallelStrings strings$leftover';
   }
 
   /// Mínimo y máximo de la serie mensual de ambiente. No es temperatura de celda.

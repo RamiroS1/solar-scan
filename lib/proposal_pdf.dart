@@ -19,8 +19,14 @@ Future<Uint8List> buildProposalPdf({
   required FinancialResult financial,
   String companyName = 'SolarScan',
   String companyContact = 'Valores en COP',
+  bool accountHasBalance = false,
+  bool compress = true,
 }) async {
-  final doc = pw.Document();
+  final doc = pw.Document(compress: compress);
+  final diagram = SingleLineDiagram.of(
+    project,
+    accountHasBalance: accountHasBalance,
+  );
   final primary = PdfColor.fromInt(0xFF2563EB);
   final accent = PdfColor.fromInt(0xFFFFA51F);
   final cur = project.finance.currency;
@@ -32,8 +38,7 @@ Future<Uint8List> buildProposalPdf({
       project.facets.fold<double>(0, (a, f) => a + Geo.facetArea(f));
   final usedArea = project.panels.length * project.module.areaM2;
   final bom = SystemQuote.buildBom(project);
-  final breakdown =
-      financial.breakdown ?? SystemQuote.buildBreakdown(project);
+  final breakdown = financial.breakdown ?? SystemQuote.buildBreakdown(project);
   final inv = SystemQuote.resolveInverter(project);
   final site = project.solarSite;
   final hints = ProjectFinanceHints(
@@ -79,11 +84,9 @@ Future<Uint8List> buildProposalPdf({
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Text('$companyName  ·  $companyContact',
-              style:
-                  const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
+              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
           pw.Text('${ctx.pageNumber}/${ctx.pagesCount}',
-              style:
-                  const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
+              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
         ],
       ),
       build: (ctx) => [
@@ -161,7 +164,9 @@ Future<Uint8List> buildProposalPdf({
         _title('Supuestos del calculo', primary),
         _table(assumptions.map((a) {
           final parts = a.split(': ');
-          return parts.length > 1 ? [parts.first, parts.sublist(1).join(': ')] : [a, ''];
+          return parts.length > 1
+              ? [parts.first, parts.sublist(1).join(': ')]
+              : [a, ''];
         }).toList()),
         if (project.consumptionMode == ConsumptionMode.loads &&
             project.loads.isNotEmpty) ...[
@@ -251,8 +256,160 @@ Future<Uint8List> buildProposalPdf({
     ),
   );
 
+  doc.addPage(_unifilarPage(
+    project: project,
+    diagram: diagram,
+    companyName: companyName,
+  ));
+
   return doc.save();
 }
+
+pw.Page _unifilarPage({
+  required Project project,
+  required SingleLineDiagram diagram,
+  required String companyName,
+}) {
+  return pw.Page(
+    pageTheme: pw.PageTheme(
+      margin: const pw.EdgeInsets.fromLTRB(36, 32, 36, 36),
+      buildForeground: diagram.preview
+          ? (context) => pw.Watermark.text(
+                SingleLineDiagram.watermark,
+                style: pw.TextStyle(
+                  color: PdfColors.grey400,
+                  fontSize: 42,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              )
+          : null,
+    ),
+    build: (context) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text('Diagrama unifilar',
+            style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 2),
+        pw.Text(
+          '$companyName - ${project.customer} - ${project.address}',
+          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+        ),
+        pw.SizedBox(height: 12),
+        for (var i = 0; i < diagram.chain.length; i++) ...[
+          _unifilarNode(diagram.chain[i]),
+          if (i < diagram.chain.length - 1) _rail(),
+        ],
+        _rail(),
+        _unifilarNode(diagram.loads),
+        if (diagram.battery != null) ...[
+          _rail(),
+          _unifilarNode(diagram.battery!),
+        ],
+        pw.SizedBox(height: 12),
+        ...diagram.notes.map(
+          (note) => pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 3),
+            child: pw.Text(note,
+                style: const pw.TextStyle(
+                    fontSize: 7.5, color: PdfColors.grey800)),
+          ),
+        ),
+        pw.Spacer(),
+        pw.Text('Profesional responsable: ____________________',
+            style: const pw.TextStyle(fontSize: 9)),
+        pw.SizedBox(height: 6),
+        pw.Text('Matricula: ____________________',
+            style: const pw.TextStyle(fontSize: 9)),
+      ],
+    ),
+  );
+}
+
+pw.Widget _rail() => pw.Container(
+      width: 1.2,
+      height: 8,
+      margin: const pw.EdgeInsets.only(left: 15),
+      color: PdfColors.black,
+    );
+
+pw.Widget _unifilarNode(SingleLineNode node) {
+  return pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      _symbol(node.kind),
+      pw.SizedBox(width: 8),
+      pw.Expanded(
+        child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text(
+              '${node.title} - ${node.statusLabel}',
+              style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+            ),
+            ...node.lines.map(
+              (line) => pw.Text(line,
+                  style: const pw.TextStyle(
+                      fontSize: 8, color: PdfColors.grey800)),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+pw.Widget _symbol(SingleLineKind kind) {
+  return switch (kind) {
+    SingleLineKind.pvArray => _box('FV'),
+    SingleLineKind.dcDisconnect ||
+    SingleLineKind.acProtection =>
+      _switchSymbol(),
+    SingleLineKind.inverter => _box('=/~'),
+    SingleLineKind.meter => _circle('Wh'),
+    SingleLineKind.grid => _circle('~'),
+    SingleLineKind.loads => _box('C'),
+    SingleLineKind.battery => _box('B'),
+  };
+}
+
+pw.Widget _box(String mark) => pw.Container(
+      width: 32,
+      height: 22,
+      alignment: pw.Alignment.center,
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.black, width: 1),
+      ),
+      child: pw.Text(mark, style: const pw.TextStyle(fontSize: 8)),
+    );
+
+pw.Widget _circle(String mark) => pw.Container(
+      width: 32,
+      height: 22,
+      alignment: pw.Alignment.center,
+      decoration: pw.BoxDecoration(
+        shape: pw.BoxShape.circle,
+        border: pw.Border.all(color: PdfColors.black, width: 1),
+      ),
+      child: pw.Text(mark, style: const pw.TextStyle(fontSize: 7)),
+    );
+
+pw.Widget _switchSymbol() => pw.Container(
+      width: 32,
+      height: 22,
+      alignment: pw.Alignment.center,
+      child: pw.Column(
+        mainAxisAlignment: pw.MainAxisAlignment.center,
+        children: [
+          pw.Container(
+            width: 12,
+            height: 1.2,
+            margin: const pw.EdgeInsets.only(left: 12, bottom: 2),
+            color: PdfColors.black,
+          ),
+          pw.Container(width: 22, height: 1.2, color: PdfColors.black),
+        ],
+      ),
+    );
 
 pw.Widget _title(String text, PdfColor color) => pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 8),
@@ -270,7 +427,6 @@ pw.Widget _kpi(String label, String value, PdfColor accent) => pw.Expanded(
         padding: const pw.EdgeInsets.symmetric(vertical: 11, horizontal: 9),
         decoration: pw.BoxDecoration(
           color: PdfColors.grey100,
-          borderRadius: pw.BorderRadius.circular(6),
           border: pw.Border(left: pw.BorderSide(color: accent, width: 3)),
         ),
         child: pw.Column(

@@ -92,7 +92,7 @@ R5B: `flutter_map` con teselas satelitales. Token y URL por configuración. Vér
 
 ## R6. Unifilar (función de pago)
 
-Strings con Voc a temperatura mínima, Vmp en el rango MPPT y corriente de entrada. Reglas con nombre y versión en `lib/domain/electrical_rules.dart`, orientadas a la NTC 2050 sección 690 y al RETIE (Resolución 40117 de 2024). Cada factor cita el artículo o queda "por confirmar". El paso 12 entrega esa configuración; el plano espera al paso 13. El plano es un borrador: lo firma un profesional con matrícula. PDF vectorial con marca de agua "VISTA PREVIA" hasta que la cuenta tenga saldo. El precio no se escribe en el código. Sin pasarela en esta etapa.
+Strings con Voc a temperatura mínima, Vmp en el rango MPPT y corriente de entrada. Reglas con nombre y versión en `lib/domain/electrical_rules.dart`, orientadas a la NTC 2050 sección 690 y al RETIE (Resolución 40117 de 2024). Cada factor cita el artículo o queda "por confirmar". El paso 12 entrega esa configuración. El paso 13 entrega el plano: una hoja vectorial con el arreglo, el seccionador DC, el inversor, la protección AC, el medidor, el punto de conexión y la rama de cargas. Es un borrador: lo firma un profesional con matrícula. PDF con marca de agua "VISTA PREVIA" hasta que la cuenta tenga saldo. El precio no se escribe en el código. Sin pasarela en esta etapa. Lo que no está en la ficha queda por confirmar; ver Decisiones.
 
 ## R7. Dimensionamiento por cargas
 
@@ -127,7 +127,7 @@ Aceptación: 5 bombillos de 10 W por 5 h y una nevera de 150 W por 8 h dan 1.450
 | Plataformas | Android y web |
 | Sistema | Solo conectado a red |
 | Strings | Voc con el coeficiente de la ficha a la temperatura mínima. Vmp usa el coeficiente de Pmax (por confirmar: la ficha no trae coeficiente de Vmp). Isc a la temperatura máxima, sin el factor de la NTC 2050 sección 690 (por confirmar; no se aplica). `maxInputCurrentA` se toma como límite de un MPPT y los strings se reparten entre los MPPT de la ficha (por confirmar). La temperatura mínima y la máxima las escribe el instalador; si faltan, se usan el mínimo y el máximo de la serie mensual de ambiente y se dice que no son temperatura de celda. Reglas: Borrador de strings 2026-12-13 |
-| Unifilar | PDF, simbología IEC 60617, reglas en borrador |
+| Unifilar | PDF vectorial de una hoja. Cadena: arreglo FV, seccionador DC, inversor, protección AC, medidor y punto de conexión, más la rama de cargas (y la batería solo si el proyecto la incluye). Símbolos orientados a IEC 60617, sin número de símbolo citado. Seccionador, protección, medidor, tensión de red, puesta a tierra, limitador de inyección y acoplamiento de la batería quedan por confirmar: no se inventan calibres. Marca de agua VISTA PREVIA mientras la cuenta no tenga saldo. El precio del plano no está en el código |
 | Cobro del plano | Saldo por cuenta, activado por un administrador. Sin pasarela |
 
 ## Orden de implementación
