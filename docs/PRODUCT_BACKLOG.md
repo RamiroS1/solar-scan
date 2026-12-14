@@ -204,7 +204,7 @@ Setup de labels/milestones: [GITHUB_SETUP.md](./GITHUB_SETUP.md)
 
 ## Plan V2
 
-Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 6 no necesitan backend. Los pasos 1 a 13 están en `main`. El paso 14 agrega la cuenta y el saldo del plano: lo activa un administrador y, mientras sea cero, el unifilar lleva marca de agua.
+Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 14 están en `main`. El plano de módulos del PDF (E4.2) dibuja el mismo contorno, los obstáculos y los módulos que la pantalla de diseño, con la leyenda de cantidad y área.
 
 | Paso | Entrega | Requerimiento | Depende de | Tickets |
 |------|---------|---------------|------------|---------|

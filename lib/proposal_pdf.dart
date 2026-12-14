@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -256,6 +258,25 @@ Future<Uint8List> buildProposalPdf({
     ),
   );
 
+  final plan = RoofPlanSheet.of(project);
+  if (plan.facets.isEmpty) {
+    doc.addPage(_roofPlanPage(
+      project: project,
+      companyName: companyName,
+      sheet: plan,
+      facet: null,
+    ));
+  } else {
+    for (final facet in plan.facets) {
+      doc.addPage(_roofPlanPage(
+        project: project,
+        companyName: companyName,
+        sheet: plan,
+        facet: facet,
+      ));
+    }
+  }
+
   doc.addPage(_unifilarPage(
     project: project,
     diagram: diagram,
@@ -263,6 +284,102 @@ Future<Uint8List> buildProposalPdf({
   ));
 
   return doc.save();
+}
+
+pw.Page _roofPlanPage({
+  required Project project,
+  required String companyName,
+  required RoofPlanSheet sheet,
+  required FacetPlan? facet,
+}) {
+  return pw.Page(
+    margin: const pw.EdgeInsets.fromLTRB(36, 32, 36, 36),
+    build: (context) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text('Plano de modulos',
+            style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 2),
+        pw.Text(
+          '$companyName - ${project.customer} - ${project.address}',
+          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+        ),
+        pw.SizedBox(height: 12),
+        if (facet == null)
+          pw.Text(sheet.legend.single, style: const pw.TextStyle(fontSize: 10))
+        else ...[
+          pw.Text(
+            '${facet.name}: ${facet.moduleCount} modulos, '
+            '${facet.moduleAreaM2.toStringAsFixed(2)} m2 de modulo, '
+            '${facet.facetAreaM2.toStringAsFixed(2)} m2 medidos',
+            style: const pw.TextStyle(fontSize: 9),
+          ),
+          pw.SizedBox(height: 6),
+          pw.SizedBox(
+            height: 420,
+            child: pw.CustomPaint(
+              size: const PdfPoint(520, 420),
+              painter: (canvas, size) => _paintFacetPlan(canvas, size, facet),
+            ),
+          ),
+        ],
+        pw.Spacer(),
+        for (final line in sheet.legend)
+          pw.Text(line,
+              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey800)),
+      ],
+    ),
+  );
+}
+
+void _paintFacetPlan(PdfGraphics canvas, PdfPoint size, FacetPlan facet) {
+  final points = [
+    ...facet.outline,
+    for (final ring in facet.obstacles) ...ring,
+    for (final ring in facet.modules) ...ring,
+  ];
+  if (points.isEmpty) return;
+  final (minB, maxB) = Geo.bounds(points);
+  final spanX = math.max(maxB.dx - minB.dx, 0.1);
+  final spanY = math.max(maxB.dy - minB.dy, 0.1);
+  const pad = 12.0;
+  final scale = math.min(
+    math.max(size.x - pad * 2, 1) / spanX,
+    math.max(size.y - pad * 2, 1) / spanY,
+  );
+  final ox = (size.x - spanX * scale) / 2;
+  final oy = (size.y - spanY * scale) / 2;
+  Offset map(Offset point) => Offset(
+        ox + (point.dx - minB.dx) * scale,
+        oy + (point.dy - minB.dy) * scale,
+      );
+
+  void ring(List<Offset> poly, PdfColor fill, PdfColor stroke, double width) {
+    if (poly.length < 2) return;
+    canvas
+      ..setFillColor(fill)
+      ..setStrokeColor(stroke)
+      ..setLineWidth(width);
+    final start = map(poly.first);
+    canvas.moveTo(start.dx, start.dy);
+    for (final point in poly.skip(1)) {
+      final next = map(point);
+      canvas.lineTo(next.dx, next.dy);
+    }
+    if (poly.length >= 3) {
+      canvas.fillAndStrokePath(close: true);
+    } else {
+      canvas.strokePath();
+    }
+  }
+
+  ring(facet.outline, PdfColors.blue100, PdfColors.blue, 1.4);
+  for (final obstacle in facet.obstacles) {
+    ring(obstacle, PdfColors.red100, PdfColors.red, 1);
+  }
+  for (final module in facet.modules) {
+    ring(module, PdfColors.blue800, PdfColors.white, 0.6);
+  }
 }
 
 pw.Page _unifilarPage({
