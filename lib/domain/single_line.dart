@@ -67,8 +67,8 @@ class SingleLineDiagram {
     required this.notes,
   });
 
-  /// [accountHasBalance] queda en falso hasta el paso de cuentas.
-  /// Con saldo, la hoja deja de llevar la marca de agua. No hay precio.
+  /// [accountHasBalance] sale de la cuenta. Con saldo, la hoja no lleva marca de agua.
+  /// No hay precio.
   static SingleLineDiagram of(
     Project project, {
     bool accountHasBalance = false,

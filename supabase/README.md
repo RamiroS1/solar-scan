@@ -41,7 +41,17 @@ supabase functions deploy validate-production
 
 `EL_ID_DEL_PROYECTO` es el Reference ID del proyecto, en Settings → General.
 
-Las tres funciones quedan públicas (`verify_jwt = false`) hasta el paso de cuentas. Nominatim no usa llave. Hay que llamarlo poco: la función guarda cada dirección.
+Las tres funciones quedan públicas (`verify_jwt = false`). El paso de cuentas no las cierra: lo que se paga es el plano, no la irradiancia. Nominatim no usa llave. Hay que llamarlo poco: la función guarda cada dirección.
+
+## Cuentas y saldo del plano
+
+La migración `20261214005421_drawing_accounts.sql` crea `drawing_accounts`. Ya está aplicada en el proyecto `unvcomcxmnwvwtqgaxcs`. Cada persona lee la suya. Solo un administrador cambia el saldo. El administrador es un usuario cuyo `app_metadata` tiene `"role": "admin"`. Eso se pone en Authentication → Users, no en la app, porque `user_metadata` lo puede editar la persona.
+
+Con saldo 0 el PDF del unifilar lleva la marca de agua. Con saldo mayor que cero, no. Esta etapa no resta el saldo ni escribe un precio. No hay pasarela.
+
+```bash
+supabase db push
+```
 
 ## Funciones
 
