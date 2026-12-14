@@ -25,11 +25,12 @@ class _ProposalScreenState extends State<ProposalScreen> {
   double _sunHour = 13;
   bool _showEnv = true;
 
-  Future<void> _share(Project p, ProductionResult prod, FinancialResult fin) async {
+  Future<void> _share(
+      Project p, ProductionResult prod, FinancialResult fin) async {
     setState(() => _busy = true);
     try {
-      final bytes = await buildProposalPdf(
-          project: p, production: prod, financial: fin);
+      final bytes =
+          await buildProposalPdf(project: p, production: prod, financial: fin);
       await Printing.sharePdf(
           bytes: bytes,
           filename:
@@ -38,8 +39,8 @@ class _ProposalScreenState extends State<ProposalScreen> {
       Store.of(context).touch();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('No se pudo compartir: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('No se pudo compartir: $e')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -60,8 +61,8 @@ class _ProposalScreenState extends State<ProposalScreen> {
     final inv = SystemQuote.resolveInverter(p);
     final instant = InstantPowerSimulation.forKwp(p.kwp);
 
-    final archetype =
-        Archetype.values[p.archetypeIndex.clamp(0, Archetype.values.length - 1)];
+    final archetype = Archetype
+        .values[p.archetypeIndex.clamp(0, Archetype.values.length - 1)];
     final shownPanels = p.panels.length.clamp(0, archetype.maxPanels);
 
     return Ambient(
@@ -115,7 +116,10 @@ class _ProposalScreenState extends State<ProposalScreen> {
                                   gradient: LinearGradient(
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,
-                                    colors: [Color(0xFFF7F9FB), Color(0xFFE3E8EF)],
+                                    colors: [
+                                      Color(0xFFF7F9FB),
+                                      Color(0xFFE3E8EF)
+                                    ],
                                   ),
                                 ),
                                 child: SceneView(
@@ -138,8 +142,8 @@ class _ProposalScreenState extends State<ProposalScreen> {
                                     state.touch();
                                   },
                                   child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(horizontal: 2),
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 2),
                                     height: 32,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
@@ -202,9 +206,7 @@ class _ProposalScreenState extends State<ProposalScreen> {
                             GestureDetector(
                               onTap: () => setState(() => _showEnv = !_showEnv),
                               child: Icon(
-                                  _showEnv
-                                      ? Icons.park_outlined
-                                      : Icons.park,
+                                  _showEnv ? Icons.park_outlined : Icons.park,
                                   size: 17,
                                   color: _showEnv ? T.go : T.ink25),
                             ),
@@ -279,7 +281,8 @@ class _ProposalScreenState extends State<ProposalScreen> {
                     const SizedBox(height: 10),
                     Glass(
                       child: Column(children: [
-                        if (!p.module.isVerified || !checkPanel(p.module).passes)
+                        if (!p.module.isVerified ||
+                            !checkPanel(p.module).passes)
                           const KV('Panel', 'sin verificar'),
                         KV('Potencia instalada (kWp STC)',
                             p.kwp.toStringAsFixed(2)),
@@ -303,24 +306,36 @@ class _ProposalScreenState extends State<ProposalScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                child: Row(children: [
-                  Expanded(
-                    child: Ghost(
-                      label: 'Vista previa',
-                      onTap: () => Printing.layoutPdf(
-                          onLayout: (_) => buildProposalPdf(
-                              project: p, production: prod, financial: fin)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'El PDF incluye el unifilar en borrador, con marca de agua.',
+                      style: TextStyle(fontSize: 11, color: T.ink70),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: Primary(
-                      label: _busy ? 'Generando...' : 'Enviar PDF',
-                      onTap: _busy ? null : () => _share(p, prod, fin),
-                    ),
-                  ),
-                ]),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(
+                        child: Ghost(
+                          label: 'Vista previa',
+                          onTap: () => Printing.layoutPdf(
+                              onLayout: (_) => buildProposalPdf(
+                                  project: p,
+                                  production: prod,
+                                  financial: fin)),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: Primary(
+                          label: _busy ? 'Generando...' : 'Enviar PDF',
+                          onTap: _busy ? null : () => _share(p, prod, fin),
+                        ),
+                      ),
+                    ]),
+                  ],
+                ),
               ),
             ],
           ),
