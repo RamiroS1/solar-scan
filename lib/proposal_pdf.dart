@@ -41,7 +41,12 @@ Future<Uint8List> buildProposalPdf({
     degradation: project.finance.degradation,
   );
   final assumptions = [
-    ...SolarSiteResolver.assumptionLines(site, hints, losses: project.losses),
+    ...SolarSiteResolver.assumptionLines(
+      site,
+      hints,
+      losses: project.losses,
+      shadeLines: production.shadeLines,
+    ),
     DcAc.describe(project),
   ];
 

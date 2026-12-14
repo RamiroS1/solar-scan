@@ -204,7 +204,7 @@ Setup de labels/milestones: [GITHUB_SETUP.md](./GITHUB_SETUP.md)
 
 ## Plan V2
 
-Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 6 no necesitan backend. Los pasos 1 a 9 están en `main`. El paso 10 mide sobre teselas satelitales cuando hay URL, convierte los vértices a metros locales, calibra con un lado conocido y guarda varios faldones. Sin URL sigue el lienzo.
+Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 6 no necesitan backend. Los pasos 1 a 10 están en `main`. El paso 11 calcula la sombra de los obstáculos sobre el haz directo y la muestra como porcentaje. Sin obstáculos el kWh no cambia.
 
 | Paso | Entrega | Requerimiento | Depende de | Tickets |
 |------|---------|---------------|------------|---------|

@@ -117,6 +117,15 @@ class _NumbersScreenState extends State<NumbersScreen> {
                               const SizedBox(height: 6),
                               Readout(prod.annual.round().toString(),
                                   unit: 'kWh/ano', size: 21),
+                              if (prod.shadeOnBeam > 0)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    'Sombra: ${(prod.shadeOnBeam * 100).toStringAsFixed(1)} % del haz',
+                                    style: const TextStyle(
+                                        fontSize: 11, color: T.clay),
+                                  ),
+                                ),
                             ],
                           ),
                         ),

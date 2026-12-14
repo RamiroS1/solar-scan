@@ -78,6 +78,8 @@ Aceptación: diferencia anual contra PVcalc menor a 5 % en al menos cinco ciudad
 
 Contraste del 12 de diciembre de 2026, PVGIS 5.3 ERA5, sistema de 5 kWp a 10° con azimut 180, pérdidas 14,6 %, coeficiente −0,35 %/°C y NOCT 45 °C. Puntos: Bogotá 4,711 / −74,072, Medellín 6,248 / −75,565, Cali 3,452 / −76,532, Barranquilla 10,969 / −74,781 y Valledupar 10,463 / −73,253. El plano inclinado anual del motor queda a menos de 1 % de `H(i)_y` en las cinco. La energía anual queda en +3,6 %, +4,3 %, +0,7 % y +3,6 % en Bogotá, Medellín, Barranquilla y Valledupar. Cali queda en +5,4 %. La causa es el modelo de módulo: PVcalc descuenta la incidencia (cerca de −3 %) y una pérdida térmica y de baja irradiancia mayor que el coeficiente lineal a temperatura templada. No se agrega un factor para forzar el 5 %. La serie y la respuesta de PVcalc están en `test/fixtures/pvcalc_contrast.json`.
 
+Sombras del paso 11: un punto del plano horizontal está sombreado cuando el rayo hacia el sol cruza el obstáculo por debajo de su altura. x es este, y es norte. El sol bajo el horizonte no sombrea, y la huella del obstáculo no cuenta como techo. Cada mes usa el día representativo y las 24 horas solares, ponderadas con el seno de la altura. Esa fracción se aplica solo al haz directo. El paso de muestreo es 0,5 m. Sin obstáculos el kWh no cambia.
+
 ## R4. Catálogo con fichas técnicas
 
 Paneles, inversores y baterías salen del código hacia JSON, con copia local. Cada panel lleva los datos STC (Pmax, Voc, Isc, Vmp, Imp, eficiencia, coeficientes, NOCT, tolerancia, degradación, celdas, peso, dimensiones, enlace a la ficha y fecha). Validar eficiencia contra `Pmax / (ancho × alto × 1.000)` dentro de 0,5 puntos, y `Vmp × Imp` contra Pmax dentro de 1 %. Lo que no tenga ficha queda "sin verificar". En Números y en la propuesta se separan kWp STC, kW AC del inversor y kWh/año.
@@ -119,6 +121,7 @@ Aceptación: 5 bombillos de 10 W por 5 h y una nevera de 150 W por 8 h dan 1.450
 | Mapas | `flutter_map`. URL en `SATELLITE_TILE_URL` y token en `SATELLITE_TILE_TOKEN`. Si la URL trae `{token}`, se sustituye. Sin URL, el lienzo de R5A |
 | Metros locales | Radio ecuatorial WGS84, 6.378.137 m. Origen: latitud y longitud del proyecto. x al este, y al norte |
 | Calibración | Un lado conocido escala toda la figura. El vértice inicial de ese lado queda fijo |
+| Sombras | Haz directo, plano horizontal, paso 0,5 m. Ver R3. La altura del obstáculo la escribe el instalador; el defecto al dibujarlo es 1 m |
 | Geocodificación | Nominatim detrás del backend, limitado a Colombia |
 | Backend | Supabase: Postgres, Auth y Edge Functions, en `supabase/` |
 | Plataformas | Android y web |

@@ -143,8 +143,21 @@ class CalculationAssumptionsSection extends StatelessWidget {
       selfConsumption: project.finance.selfConsumption,
       degradation: project.finance.degradation,
     );
+    final hasObstacle = project.facets.any(
+      (facet) => facet.obstacles.any(
+        (obstacle) => obstacle.heightM > 0 && obstacle.outline.length >= 3,
+      ),
+    );
+    final shadeLines = hasObstacle
+        ? Production.estimate(project).shadeLines
+        : const <String>[];
     final lines = [
-      ...SolarSiteResolver.assumptionLines(site, hints, losses: project.losses),
+      ...SolarSiteResolver.assumptionLines(
+        site,
+        hints,
+        losses: project.losses,
+        shadeLines: shadeLines,
+      ),
       DcAc.describe(project),
     ];
 

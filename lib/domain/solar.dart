@@ -81,7 +81,7 @@ class Solar {
     return den <= 0 ? 0 : (num / den).clamp(0.0, 4.0);
   }
 
-  static double tiltedDaily({
+  static TiltedIrradiance tiltedComponents({
     required double ghi,
     required double lat,
     required int month,
@@ -90,18 +90,46 @@ class Solar {
     double albedo = 0.2,
   }) {
     final h0 = extraterrestrialDaily(lat, repDay[month]);
-    if (h0 <= 0 || ghi <= 0) return 0;
+    if (h0 <= 0 || ghi <= 0) return const TiltedIrradiance(0, 0, 0);
     final kt = (ghi / h0).clamp(0.0, 1.0);
     final hd = ghi * diffuseFraction(kt);
     final hb = ghi - hd;
     final b = rad(tilt);
-    return hb * meanRb(lat, month, tilt, azimuth) +
-        hd * (1 + math.cos(b)) / 2 +
-        ghi * albedo * (1 - math.cos(b)) / 2;
+    return TiltedIrradiance(
+      hb * meanRb(lat, month, tilt, azimuth),
+      hd * (1 + math.cos(b)) / 2,
+      ghi * albedo * (1 - math.cos(b)) / 2,
+    );
   }
+
+  static double tiltedDaily({
+    required double ghi,
+    required double lat,
+    required int month,
+    required double tilt,
+    required double azimuth,
+    double albedo = 0.2,
+  }) =>
+      tiltedComponents(
+        ghi: ghi,
+        lat: lat,
+        month: month,
+        tilt: tilt,
+        azimuth: azimuth,
+        albedo: albedo,
+      ).total;
 
   static double optimalTilt(double lat) =>
       (lat.abs() * 0.76 + 3.1).clamp(0.0, 60.0);
 
   static double optimalAzimuth(double lat) => lat >= 0 ? 180 : 0;
+}
+
+/// Irradiación diaria en el plano, separada para poder sombrear solo el haz.
+class TiltedIrradiance {
+  final double beam;
+  final double diffuse;
+  final double ground;
+  const TiltedIrradiance(this.beam, this.diffuse, this.ground);
+  double get total => beam + diffuse + ground;
 }
