@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import '../account_scope.dart';
 import '../core.dart';
 import '../domain/sizing.dart';
 import '../domain/system_quote.dart';
@@ -10,6 +11,7 @@ import '../proposal_pdf.dart';
 import '../scene3d/scene_model.dart';
 import '../scene3d/scene_view.dart';
 import '../services.dart';
+import 'account.dart';
 import '../domain/catalog_validation.dart';
 import '../domain/load_sizing.dart';
 import '../widgets/proposal_sections.dart';
@@ -29,8 +31,14 @@ class _ProposalScreenState extends State<ProposalScreen> {
       Project p, ProductionResult prod, FinancialResult fin) async {
     setState(() => _busy = true);
     try {
-      final bytes =
-          await buildProposalPdf(project: p, production: prod, financial: fin);
+      final hasBalance =
+          AccountScope.maybeOf(context)?.account?.hasBalance ?? false;
+      final bytes = await buildProposalPdf(
+        project: p,
+        production: prod,
+        financial: fin,
+        accountHasBalance: hasBalance,
+      );
       await Printing.sharePdf(
           bytes: bytes,
           filename:
@@ -309,9 +317,20 @@ class _ProposalScreenState extends State<ProposalScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'El PDF incluye el unifilar en borrador, con marca de agua.',
-                      style: TextStyle(fontSize: 11, color: T.ink70),
+                    Text(
+                      _drawingNote(context),
+                      style: const TextStyle(fontSize: 11, color: T.ink70),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const AccountScreen(),
+                          ),
+                        ),
+                        child: const Text('Cuenta'),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Row(children: [
@@ -322,7 +341,12 @@ class _ProposalScreenState extends State<ProposalScreen> {
                               onLayout: (_) => buildProposalPdf(
                                   project: p,
                                   production: prod,
-                                  financial: fin)),
+                                  financial: fin,
+                                  accountHasBalance:
+                                      AccountScope.maybeOf(context)
+                                              ?.account
+                                              ?.hasBalance ??
+                                          false)),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -342,6 +366,17 @@ class _ProposalScreenState extends State<ProposalScreen> {
         ),
       ),
     );
+  }
+
+  String _drawingNote(BuildContext context) {
+    final gate = AccountScope.maybeOf(context);
+    if (gate?.account?.hasBalance == true) {
+      return 'El PDF incluye el unifilar sin marca de agua. Sigue siendo un borrador.';
+    }
+    if (gate?.session != null) {
+      return 'El plano lleva marca de agua. El saldo lo activa un administrador.';
+    }
+    return 'El PDF incluye el unifilar en borrador, con marca de agua.';
   }
 
   Widget _tile(String v, String k, Color c) => Expanded(

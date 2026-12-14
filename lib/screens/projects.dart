@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../account_scope.dart';
 import '../core.dart';
 import '../domain/load_sizing.dart';
 import '../domain/locale_config.dart';
@@ -9,6 +10,7 @@ import '../models.dart';
 import '../painters.dart';
 import '../widgets/load_table.dart';
 import '../widgets/solar_profile_form.dart';
+import 'account.dart';
 import 'capture.dart';
 
 // ---------------------------------------------------------------------------
@@ -76,7 +78,8 @@ class _LogoPainter extends CustomPainter {
     canvas.drawPath(
         path,
         Paint()
-          ..shader = T.module.createShader(const Rect.fromLTWH(18, 18, 116, 70)));
+          ..shader =
+              T.module.createShader(const Rect.fromLTWH(18, 18, 116, 70)));
     final line = Paint()
       ..color = Colors.white.withOpacity(.5)
       ..strokeWidth = 1;
@@ -127,14 +130,32 @@ class ProjectsScreen extends StatelessWidget {
                         const H1('Proyectos'),
                         const SizedBox(height: 2),
                         Text('${state.projects.length} activos',
-                            style: const TextStyle(fontSize: 12, color: T.ink45)),
+                            style:
+                                const TextStyle(fontSize: 12, color: T.ink45)),
                       ],
                     ),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: const BoxDecoration(
-                          gradient: T.gradient, shape: BoxShape.circle),
+                    GestureDetector(
+                      onTap: AccountScope.maybeOf(context) == null
+                          ? null
+                          : () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const AccountScreen(),
+                                ),
+                              ),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                            gradient: T.gradient, shape: BoxShape.circle),
+                        child: const Text(
+                          'C',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -175,10 +196,9 @@ class ProjectsScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                              p.address.isEmpty ? 'Sin direccion' : p.address,
-                              style:
-                                  const TextStyle(fontSize: 12, color: T.ink45)),
+                          Text(p.address.isEmpty ? 'Sin direccion' : p.address,
+                              style: const TextStyle(
+                                  fontSize: 12, color: T.ink45)),
                           const SizedBox(height: 9),
                           Text(
                             p.facets.isEmpty
@@ -261,7 +281,8 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
       dailyWh: daily,
       peakSunHours: hours,
     );
-    final panels = LoadSizing.panelCount(kwp: kwp, moduleWp: PanelModule.trina450.wp);
+    final panels =
+        LoadSizing.panelCount(kwp: kwp, moduleWp: PanelModule.trina450.wp);
     return '${daily.round()} Wh/dia · ${hours.toStringAsFixed(2)} h sol · '
         'hacen falta $panels paneles de ${PanelModule.trina450.wp.round()} W '
         'para cubrir el 90 %.';
@@ -280,8 +301,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
         ),
         child: Text(label,
             style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: on ? T.ink : T.ink45)),
+                fontWeight: FontWeight.w700, color: on ? T.ink : T.ink45)),
       ),
     );
   }
@@ -368,11 +388,10 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(_loadHint(),
-                          style: const TextStyle(
-                              fontSize: 11.5, color: T.ink70)),
+                          style:
+                              const TextStyle(fontSize: 11.5, color: T.ink70)),
                     ],
-                    _field(
-                        'TARIFA COP (por kWh)', _tariff,
+                    _field('TARIFA COP (por kWh)', _tariff,
                         type: const TextInputType.numberWithOptions(
                             decimal: true),
                         hint: 'la escribe el proyecto'),
@@ -408,9 +427,8 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                               SizingHints.consumptionHint(Project(
                                 id: 'hint',
                                 customer: _customer.text,
-                                annualConsumptionKwh: double.tryParse(
-                                        _consumption.text) ??
-                                    18576,
+                                annualConsumptionKwh:
+                                    double.tryParse(_consumption.text) ?? 18576,
                                 solarSite: _solarSite,
                               )),
                               style: const TextStyle(

@@ -128,7 +128,7 @@ Aceptación: 5 bombillos de 10 W por 5 h y una nevera de 150 W por 8 h dan 1.450
 | Sistema | Solo conectado a red |
 | Strings | Voc con el coeficiente de la ficha a la temperatura mínima. Vmp usa el coeficiente de Pmax (por confirmar: la ficha no trae coeficiente de Vmp). Isc a la temperatura máxima, sin el factor de la NTC 2050 sección 690 (por confirmar; no se aplica). `maxInputCurrentA` se toma como límite de un MPPT y los strings se reparten entre los MPPT de la ficha (por confirmar). La temperatura mínima y la máxima las escribe el instalador; si faltan, se usan el mínimo y el máximo de la serie mensual de ambiente y se dice que no son temperatura de celda. Reglas: Borrador de strings 2026-12-13 |
 | Unifilar | PDF vectorial de una hoja. Cadena: arreglo FV, seccionador DC, inversor, protección AC, medidor y punto de conexión, más la rama de cargas (y la batería solo si el proyecto la incluye). Símbolos orientados a IEC 60617, sin número de símbolo citado. Seccionador, protección, medidor, tensión de red, puesta a tierra, limitador de inyección y acoplamiento de la batería quedan por confirmar: no se inventan calibres. Marca de agua VISTA PREVIA mientras la cuenta no tenga saldo. El precio del plano no está en el código |
-| Cobro del plano | Saldo por cuenta, activado por un administrador. Sin pasarela |
+| Cobro del plano | Saldo entero por cuenta, en `drawing_accounts`. La persona entra con correo y clave. Al crearse, el saldo es 0 y el unifilar lleva marca de agua. Un administrador (`app_metadata.role = admin`, asignado en el dashboard de Auth, no en `user_metadata`) puede subirlo. La app no descuenta el saldo y no escribe un precio. Sin pasarela. Irradiancia y geocodificación siguen con la llave pública |
 
 ## Orden de implementación
 
