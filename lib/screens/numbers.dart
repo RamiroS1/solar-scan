@@ -22,6 +22,8 @@ class _NumbersScreenState extends State<NumbersScreen> {
   final _tariff = TextEditingController();
   final _cost = TextEditingController();
   final _esc = TextEditingController();
+  final _tMin = TextEditingController();
+  final _tMax = TextEditingController();
   bool _loaded = false;
 
   // No se puede llamar a Store.of(context) desde initState: depender de un
@@ -35,6 +37,13 @@ class _NumbersScreenState extends State<NumbersScreen> {
     _tariff.text = f.tariffPerKwh.toString();
     _cost.text = f.costPerWp.toString();
     _esc.text = (f.escalation * 100).toStringAsFixed(1);
+    final system = Store.of(context).current?.system;
+    if (system?.designMinC != null) {
+      _tMin.text = system!.designMinC!.toString();
+    }
+    if (system?.designMaxC != null) {
+      _tMax.text = system!.designMaxC!.toString();
+    }
   }
 
   @override
@@ -42,6 +51,8 @@ class _NumbersScreenState extends State<NumbersScreen> {
     _tariff.dispose();
     _cost.dispose();
     _esc.dispose();
+    _tMin.dispose();
+    _tMax.dispose();
     super.dispose();
   }
 
@@ -211,6 +222,8 @@ class _NumbersScreenState extends State<NumbersScreen> {
                     const SizedBox(height: 10),
                     Glass(child: _dcAcCard(p)),
                     const SizedBox(height: 10),
+                    Glass(child: _stringsCard(p, state.touch)),
+                    const SizedBox(height: 10),
                     Glass(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -321,6 +334,115 @@ class _NumbersScreenState extends State<NumbersScreen> {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _stringsCard(Project project, VoidCallback onChanged) {
+    final plan = StringPlan.of(project);
+    final ambient = StringPlan.ambientRange(project.solarSite);
+    final hint = ambient == null
+        ? 'sin serie mensual'
+        : 'serie ${ambient.minC.toStringAsFixed(0)} a ${ambient.maxC.toStringAsFixed(0)} C';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Label('strings'),
+        const SizedBox(height: 6),
+        Text(
+          plan.summary,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+        if (plan.temperatureNote.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            plan.temperatureNote,
+            style: const TextStyle(fontSize: 11, color: T.ink70),
+          ),
+        ],
+        const SizedBox(height: 8),
+        ...plan.checks.map((check) {
+          final color = switch (check.status) {
+            StringCheckStatus.ok => T.go,
+            StringCheckStatus.fails => T.clay,
+            StringCheckStatus.missing => T.ink70,
+          };
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              '${check.label}: ${check.detail}',
+              style: TextStyle(fontSize: 12, color: color),
+            ),
+          );
+        }),
+        _tempField('T min °C', _tMin, hint, (value) {
+          project.system.designMinC = value;
+          onChanged();
+        }),
+        _tempField('T max °C', _tMax, hint, (value) {
+          project.system.designMaxC = value;
+          onChanged();
+        }),
+        const SizedBox(height: 4),
+        Text(
+          ElectricalRules.notice,
+          style: const TextStyle(fontSize: 11, color: T.ink70, height: 1.3),
+        ),
+      ],
+    );
+  }
+
+  Widget _tempField(
+    String label,
+    TextEditingController controller,
+    String hint,
+    ValueChanged<double?> onChanged,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(children: [
+        Expanded(
+          child: Text(label,
+              style: const TextStyle(fontSize: 12.5, color: T.ink45)),
+        ),
+        SizedBox(
+          width: 120,
+          child: TextField(
+            controller: controller,
+            textAlign: TextAlign.right,
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+              signed: true,
+            ),
+            style: const TextStyle(
+              fontFamily: T.mono,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: T.sun,
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: hint,
+              hintStyle: const TextStyle(fontSize: 10, color: T.ink45),
+              contentPadding: const EdgeInsets.symmetric(vertical: 6),
+              enabledBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: T.hair),
+              ),
+              focusedBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: T.sun),
+              ),
+            ),
+            onChanged: (raw) {
+              final text = raw.trim();
+              if (text.isEmpty) {
+                onChanged(null);
+                return;
+              }
+              final value = double.tryParse(text.replaceAll(',', '.'));
+              if (value != null) onChanged(value);
+            },
+          ),
+        ),
+      ]),
     );
   }
 

@@ -6,6 +6,8 @@ export 'domain/climate_client.dart';
 export 'domain/finance.dart';
 export 'domain/geo.dart';
 export 'domain/dc_ac.dart';
+export 'domain/electrical_rules.dart';
+export 'domain/stringing.dart';
 export 'domain/layout.dart';
 export 'domain/local_frame.dart';
 export 'domain/satellite_tiles.dart';

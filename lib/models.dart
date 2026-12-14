@@ -283,12 +283,18 @@ class SystemConfiguration {
   bool includeBattery;
   String? batteryId;
   String? inverterId;
+  /// Temperatura de diseño para Voc. Null: mínimo de la serie mensual de ambiente.
+  double? designMinC;
+  /// Temperatura de diseño para Vmp e Isc. Null: máximo de la serie mensual de ambiente.
+  double? designMaxC;
   PricingShares pricing;
 
   SystemConfiguration({
     this.includeBattery = false,
     this.batteryId,
     this.inverterId,
+    this.designMinC,
+    this.designMaxC,
     this.pricing = const PricingShares(),
   });
 
