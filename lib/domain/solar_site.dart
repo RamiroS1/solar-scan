@@ -152,6 +152,7 @@ class SolarSiteResolver {
     SolarSiteProfile? site,
     ProjectFinanceHints hints, {
     SystemLosses losses = SystemLosses.standard,
+    List<String> shadeLines = const [],
   }) {
     final money = LocaleConfig.current.currencyCode;
     final lossPct = (losses.lossFraction * 100).toStringAsFixed(1);
@@ -189,6 +190,7 @@ class SolarSiteResolver {
       else
         'Temperatura: serie mensual de ${site.source}',
       ...shared,
+      ...shadeLines,
     ];
   }
 }

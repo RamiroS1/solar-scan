@@ -194,7 +194,19 @@ class ProductionResult {
   final List<double> monthly;
   final double annual;
   final double specificYield;
-  const ProductionResult(this.monthly, this.annual, this.specificYield);
+
+  /// Fracción del haz directo que los obstáculos tapan, ponderada por la
+  /// energía de ese haz. Cero cuando no hay obstáculos.
+  final double shadeOnBeam;
+  final List<String> shadeLines;
+
+  const ProductionResult(
+    this.monthly,
+    this.annual,
+    this.specificYield, {
+    this.shadeOnBeam = 0,
+    this.shadeLines = const [],
+  });
 }
 
 /// Linea del desglose economico.

@@ -13,6 +13,7 @@ export 'domain/load_sizing.dart';
 export 'domain/outline_editor.dart';
 export 'domain/locale_config.dart';
 export 'domain/production.dart';
+export 'domain/shade.dart';
 export 'domain/sizing.dart';
 export 'domain/solar.dart';
 export 'domain/solar_site.dart';

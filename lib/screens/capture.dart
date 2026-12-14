@@ -60,6 +60,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   final _targetCtrl = TextEditingController();
   final _rotateCtrl = TextEditingController();
   final _edgeCtrl = TextEditingController();
+  final _obsHeightCtrl = TextEditingController(text: '1');
 
   Size _canvasSize = Size.zero;
   Offset get _origin => Offset(_canvasSize.width / 2, _canvasSize.height / 2);
@@ -138,6 +139,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     _targetCtrl.dispose();
     _rotateCtrl.dispose();
     _edgeCtrl.dispose();
+    _obsHeightCtrl.dispose();
     super.dispose();
   }
 
@@ -662,6 +664,12 @@ class _CaptureScreenState extends State<CaptureScreen> {
                             setState(() => _spin = 0);
                           }),
                           _rotateField(),
+                          if (_obstacles.isNotEmpty)
+                            _dimField(
+                              'Altura obstaculos (m)',
+                              _obsHeightCtrl,
+                              () => setState(() {}),
+                            ),
                           if (_focus.selectedVertex != null) _nudgeRow(),
                           if (lengths.isNotEmpty) _edgeRow(lengths),
                         ],
@@ -717,7 +725,15 @@ class _CaptureScreenState extends State<CaptureScreen> {
     _azimuth = facet.azimuth;
     _editingRoof = facet.outline.length >= 3;
     _active = _roof;
+    final height = facet.obstacles.isEmpty ? 1.0 : facet.obstacles.first.heightM;
+    _obsHeightCtrl.text = height.toStringAsFixed(1);
     _syncRectangleFieldsFromOutline();
+  }
+
+  double _obstacleHeightM() {
+    final value = double.tryParse(_obsHeightCtrl.text.replaceAll(',', '.'));
+    if (value == null || value <= 0) return 1;
+    return value;
   }
 
   void _commitActive() {
@@ -732,7 +748,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
           id: 'obs$i',
           label: 'Obstaculo ${i + 1}',
           outline: List.of(_obstacles[i].vertices),
-          heightM: 1,
+          heightM: _obstacleHeightM(),
         ),
     ];
   }
