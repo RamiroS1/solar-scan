@@ -34,6 +34,9 @@ void main() {
     expect(restored.system.designMinC, 8);
     expect(restored.system.designMaxC, 40);
     expect(restored.panelCap, 8);
+    expect(restored.variants.single.name, 'Basico');
+    expect(restored.variants.single.panelCount, 2);
+    expect(restored.selectedVariantId, 'basico');
     expect(encodeProject(restored), encodeProject(original));
   });
 }
@@ -113,5 +116,13 @@ Project _sample() {
     PanelPlacement('f1', Offset(1, 1), PanelOrientation.portrait),
     PanelPlacement('f1', Offset(2, 1), PanelOrientation.landscape),
   ]);
+  project.variants.add(ProposalVariant(
+    id: 'basico',
+    name: 'Basico',
+    panelCount: 2,
+    includeBattery: false,
+    costPerWp: 3100,
+  ));
+  project.selectedVariantId = 'basico';
   return project;
 }

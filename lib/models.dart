@@ -278,6 +278,25 @@ class PricingShares {
   });
 }
 
+/// Opcion comercial sobre el mismo techo. El layout no se duplica.
+class ProposalVariant {
+  final String id;
+  String name;
+  int panelCount;
+  bool includeBattery;
+  String? moduleId;
+  double? costPerWp;
+
+  ProposalVariant({
+    required this.id,
+    required this.name,
+    required this.panelCount,
+    this.includeBattery = false,
+    this.moduleId,
+    this.costPerWp,
+  });
+}
+
 /// Configuracion del sistema contratado (equipos y opciones).
 class SystemConfiguration {
   bool includeBattery;
@@ -342,6 +361,10 @@ class Project {
   SystemConfiguration system;
   /// Perfil solar del sitio (resuelto al crear el proyecto).
   SolarSiteProfile? solarSite;
+  /// Opciones comerciales sobre el mismo techo (Basico / Estandar / Premium…).
+  List<ProposalVariant> variants;
+  /// Variante activa en propuesta. Null = cotiza el layout del proyecto.
+  String? selectedVariantId;
 
   Project({
     required this.id,
@@ -369,12 +392,15 @@ class Project {
     this.drawMode = RoofDrawMode.rectangle,
     SystemConfiguration? system,
     this.solarSite,
+    List<ProposalVariant>? variants,
+    this.selectedVariantId,
   })  : facets = facets ?? [],
         panels = panels ?? [],
         loads = loads ?? [],
         losses = losses ?? SystemLosses.standard,
         finance = finance ?? FinancialInputs(),
         system = system ?? SystemConfiguration(),
+        variants = variants ?? [],
         createdAt = createdAt ?? DateTime.now();
 
   double get kwp => panels.length * module.wp / 1000.0;

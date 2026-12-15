@@ -28,13 +28,17 @@ class _ProposalScreenState extends State<ProposalScreen> {
   bool _showEnv = true;
 
   Future<void> _share(
-      Project p, ProductionResult prod, FinancialResult fin) async {
+    Project base,
+    Project quoted,
+    ProductionResult prod,
+    FinancialResult fin,
+  ) async {
     setState(() => _busy = true);
     try {
       final hasBalance =
           AccountScope.maybeOf(context)?.account?.hasBalance ?? false;
       final bytes = await buildProposalPdf(
-        project: p,
+        project: quoted,
         production: prod,
         financial: fin,
         accountHasBalance: hasBalance,
@@ -42,8 +46,8 @@ class _ProposalScreenState extends State<ProposalScreen> {
       await Printing.sharePdf(
           bytes: bytes,
           filename:
-              'propuesta_${p.customer.replaceAll(RegExp(r'\W+'), '_')}.pdf');
-      p.status = ProjectStatus.sent;
+              'propuesta_${base.customer.replaceAll(RegExp(r'\W+'), '_')}.pdf');
+      base.status = ProjectStatus.sent;
       Store.of(context).touch();
     } catch (e) {
       if (mounted) {
@@ -61,17 +65,27 @@ class _ProposalScreenState extends State<ProposalScreen> {
     final p = state.current;
     if (p == null) return const Scaffold(body: SizedBox());
 
-    final prod = Production.estimate(p);
+    if (ProposalVariants.ensureDefaults(p)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) state.touch();
+      });
+    }
+
+    final quoted = ProposalVariants.selectedProject(p);
+    final prod = Production.estimate(quoted);
     final fin = Finance.analyze(
-        annualKwh: prod.annual, kwp: p.kwp, i: p.finance, project: p);
-    final cur = p.finance.currency;
-    final breakdown = fin.breakdown ?? SystemQuote.buildBreakdown(p);
-    final inv = SystemQuote.resolveInverter(p);
-    final instant = InstantPowerSimulation.forKwp(p.kwp);
+        annualKwh: prod.annual,
+        kwp: quoted.kwp,
+        i: quoted.finance,
+        project: quoted);
+    final cur = quoted.finance.currency;
+    final breakdown = fin.breakdown ?? SystemQuote.buildBreakdown(quoted);
+    final inv = SystemQuote.resolveInverter(quoted);
+    final instant = InstantPowerSimulation.forKwp(quoted.kwp);
 
     final archetype = Archetype
         .values[p.archetypeIndex.clamp(0, Archetype.values.length - 1)];
-    final shownPanels = p.panels.length.clamp(0, archetype.maxPanels);
+    final shownPanels = quoted.panels.length.clamp(0, archetype.maxPanels);
 
     return Ambient(
       child: Scaffold(
@@ -91,16 +105,33 @@ class _ProposalScreenState extends State<ProposalScreen> {
                             fontWeight: FontWeight.w800,
                             letterSpacing: -.6)),
                     Text(
-                        '${p.kwp.toStringAsFixed(2)} kWp instalados · '
+                        '${quoted.kwp.toStringAsFixed(2)} kWp instalados · '
                         '${prod.annual.round()} kWh/ano estimados · '
-                        '${p.panels.length} paneles',
+                        '${quoted.panels.length} paneles',
                         style: const TextStyle(fontSize: 12, color: T.ink45)),
+                    if (p.variants.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _variantCompare(p, cur),
+                    ],
                     const SizedBox(height: 12),
-                    SystemBomSection(project: p),
+                    SystemBomSection(project: quoted),
                     const SizedBox(height: 10),
                     BatteryOptionsSection(
-                      project: p,
-                      onChanged: () => setState(() {}),
+                      project: quoted,
+                      onChanged: () {
+                        final variant = ProposalVariants.selectedOf(p);
+                        if (variant != null) {
+                          variant.includeBattery =
+                              quoted.system.includeBattery;
+                          p.system.batteryId = quoted.system.batteryId;
+                        } else {
+                          p.system.includeBattery =
+                              quoted.system.includeBattery;
+                          p.system.batteryId = quoted.system.batteryId;
+                        }
+                        state.touch();
+                        setState(() {});
+                      },
                     ),
                     const SizedBox(height: 10),
                     InvestmentBreakdownSection(
@@ -108,7 +139,7 @@ class _ProposalScreenState extends State<ProposalScreen> {
                       currency: cur,
                     ),
                     const SizedBox(height: 10),
-                    CalculationAssumptionsSection(project: p),
+                    CalculationAssumptionsSection(project: quoted),
                     const SizedBox(height: 10),
                     Glass(
                       padding: const EdgeInsets.all(8),
@@ -219,12 +250,12 @@ class _ProposalScreenState extends State<ProposalScreen> {
                                   color: _showEnv ? T.go : T.ink25),
                             ),
                           ]),
-                          if (p.panels.length > archetype.maxPanels)
+                          if (quoted.panels.length > archetype.maxPanels)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
                                 'El modelo muestra ${archetype.maxPanels} de '
-                                '${p.panels.length} modulos disenados.',
+                                '${quoted.panels.length} modulos disenados.',
                                 style: const TextStyle(
                                     fontSize: 10.5, color: T.clay),
                               ),
@@ -289,11 +320,11 @@ class _ProposalScreenState extends State<ProposalScreen> {
                     const SizedBox(height: 10),
                     Glass(
                       child: Column(children: [
-                        if (!p.module.isVerified ||
-                            !checkPanel(p.module).passes)
+                        if (!quoted.module.isVerified ||
+                            !checkPanel(quoted.module).passes)
                           const KV('Panel', 'sin verificar'),
                         KV('Potencia instalada (kWp STC)',
-                            p.kwp.toStringAsFixed(2)),
+                            quoted.kwp.toStringAsFixed(2)),
                         KV('Potencia AC del inversor (kW)',
                             inv.acKwForDisplay.toStringAsFixed(1)),
                         KV('Energia estimada (kWh/ano)',
@@ -339,7 +370,7 @@ class _ProposalScreenState extends State<ProposalScreen> {
                           label: 'Vista previa',
                           onTap: () => Printing.layoutPdf(
                               onLayout: (_) => buildProposalPdf(
-                                  project: p,
+                                  project: quoted,
                                   production: prod,
                                   financial: fin,
                                   accountHasBalance:
@@ -354,7 +385,9 @@ class _ProposalScreenState extends State<ProposalScreen> {
                         flex: 2,
                         child: Primary(
                           label: _busy ? 'Generando...' : 'Enviar PDF',
-                          onTap: _busy ? null : () => _share(p, prod, fin),
+                          onTap: _busy
+                              ? null
+                              : () => _share(p, quoted, prod, fin),
                         ),
                       ),
                     ]),
@@ -363,6 +396,91 @@ class _ProposalScreenState extends State<ProposalScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _variantCompare(Project base, String currency) {
+    final selectedId =
+        ProposalVariants.selectedOf(base)?.id ?? base.selectedVariantId;
+    return Glass(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Label('opciones'),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < base.variants.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _variantCard(
+                    base: base,
+                    variant: base.variants[i],
+                    currency: currency,
+                    selected: base.variants[i].id == selectedId,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _variantCard({
+    required Project base,
+    required ProposalVariant variant,
+    required String currency,
+    required bool selected,
+  }) {
+    final quoted = ProposalVariants.apply(base, variant);
+    final prod = Production.estimate(quoted);
+    final fin = Finance.analyze(
+      annualKwh: prod.annual,
+      kwp: quoted.kwp,
+      i: quoted.finance,
+      project: quoted,
+    );
+    return GestureDetector(
+      onTap: () {
+        base.selectedVariantId = variant.id;
+        Store.of(context).touch();
+        setState(() {});
+      },
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : T.ink.withOpacity(.04),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? T.volt : T.ink.withOpacity(.08),
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(variant.name,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? T.ink : T.ink70)),
+            const SizedBox(height: 4),
+            Text('${quoted.kwp.toStringAsFixed(2)} kWp',
+                style: const TextStyle(fontFamily: T.mono, fontSize: 11)),
+            Text('${prod.annual.round()} kWh/ano',
+                style: const TextStyle(fontSize: 10, color: T.ink45)),
+            Text('$currency${money(fin.capex)}',
+                style: const TextStyle(
+                    fontSize: 11, fontWeight: FontWeight.w600)),
+            if (variant.includeBattery)
+              const Text('con bateria',
+                  style: TextStyle(fontSize: 10, color: T.volt)),
+          ],
         ),
       ),
     );
