@@ -32,6 +32,20 @@ class _ProposalScreenState extends State<ProposalScreen> {
   double _sunHour = 13;
   bool _showEnv = true;
   String? _lastShareUrl;
+  ProposalSignature? _signature;
+  String? _syncedToken;
+
+  ProposalShareClient? get _shareClient {
+    if (ProposalShareClient.urlFromEnv.isEmpty ||
+        ProposalShareClient.keyFromEnv.isEmpty) {
+      return null;
+    }
+    return ProposalShareClient(
+      baseUrl: ProposalShareClient.urlFromEnv,
+      apiKey: ProposalShareClient.keyFromEnv,
+      send: httpAccountSend,
+    );
+  }
 
   Future<void> _share(
     Project base,
@@ -41,6 +55,7 @@ class _ProposalScreenState extends State<ProposalScreen> {
   ) async {
     setState(() => _busy = true);
     try {
+      await _syncSignature(base);
       final hasBalance =
           AccountScope.maybeOf(context)?.account?.hasBalance ?? false;
       final bytes = await buildProposalPdf(
@@ -48,12 +63,15 @@ class _ProposalScreenState extends State<ProposalScreen> {
         production: prod,
         financial: fin,
         accountHasBalance: hasBalance,
+        signature: _signature,
       );
       await Printing.sharePdf(
           bytes: bytes,
           filename:
               'propuesta_${base.customer.replaceAll(RegExp(r'\W+'), '_')}.pdf');
-      base.status = ProjectStatus.sent;
+      if (base.status != ProjectStatus.approved) {
+        base.status = ProjectStatus.sent;
+      }
       Store.of(context).touch();
     } catch (e) {
       if (mounted) {
@@ -81,13 +99,13 @@ class _ProposalScreenState extends State<ProposalScreen> {
       _toast('Entra en Cuenta para publicar el link.');
       return;
     }
+    final client = _shareClient;
+    if (client == null) {
+      _toast('Falta SUPABASE_URL o SUPABASE_ANON_KEY.');
+      return;
+    }
     setState(() => _linkBusy = true);
     try {
-      final client = ProposalShareClient(
-        baseUrl: AccountClient.urlFromEnv,
-        apiKey: AccountClient.keyFromEnv,
-        send: httpAccountSend,
-      );
       final url = await client.publish(
         accessToken: session.accessToken,
         snapshot: ProposalShareSnapshot.of(
@@ -99,16 +117,43 @@ class _ProposalScreenState extends State<ProposalScreen> {
       );
       await Clipboard.setData(ClipboardData(text: url.toString()));
       if (!mounted) return;
-      setState(() => _lastShareUrl = url.toString());
-      base.status = ProjectStatus.sent;
+      base.shareToken = url.queryParameters['t'];
+      setState(() {
+        _lastShareUrl = url.toString();
+        _signature = null;
+        _syncedToken = base.shareToken;
+      });
+      if (base.status != ProjectStatus.approved) {
+        base.status = ProjectStatus.sent;
+      }
       Store.of(context).touch();
-      _toast('Link copiado. El cliente lo abre sin instalar la app.');
+      _toast('Link copiado. El cliente firma en el navegador.');
     } on AccountException catch (error) {
       _toast(error.message);
     } catch (error) {
       _toast('No se pudo publicar: $error');
     } finally {
       if (mounted) setState(() => _linkBusy = false);
+    }
+  }
+
+  Future<void> _syncSignature(Project base) async {
+    final token = base.shareToken;
+    final client = _shareClient;
+    if (token == null || token.isEmpty || client == null) return;
+    try {
+      final signature = await client.fetchSignature(token: token);
+      if (!mounted) return;
+      setState(() {
+        _signature = signature;
+        _syncedToken = token;
+      });
+      if (signature != null && base.status != ProjectStatus.approved) {
+        base.status = ProjectStatus.approved;
+        Store.of(context).touch();
+      }
+    } catch (_) {
+      // El PDF sigue sin firma si el link no responde.
     }
   }
 
@@ -127,6 +172,13 @@ class _ProposalScreenState extends State<ProposalScreen> {
     if (ProposalVariants.ensureDefaults(p)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) state.touch();
+      });
+    }
+    if (p.shareToken != null &&
+        p.shareToken!.isNotEmpty &&
+        p.shareToken != _syncedToken) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncSignature(p);
       });
     }
 
@@ -430,6 +482,19 @@ class _ProposalScreenState extends State<ProposalScreen> {
                       ),
                       const SizedBox(height: 6),
                     ],
+                    if (_signature != null)
+                      Text(
+                        'Firmado por ${_signature!.signerName}. Estado APROBADO.',
+                        style: const TextStyle(fontSize: 11, color: T.go),
+                      )
+                    else if (p.shareToken != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () => _syncSignature(p),
+                          child: const Text('Buscar firma'),
+                        ),
+                      ),
                     const SizedBox(height: 8),
                     Row(children: [
                       Expanded(
@@ -444,16 +509,23 @@ class _ProposalScreenState extends State<ProposalScreen> {
                       Expanded(
                         child: Ghost(
                           label: 'Vista previa',
-                          onTap: () => Printing.layoutPdf(
+                          onTap: () async {
+                            await _syncSignature(p);
+                            if (!mounted) return;
+                            await Printing.layoutPdf(
                               onLayout: (_) => buildProposalPdf(
-                                  project: quoted,
-                                  production: prod,
-                                  financial: fin,
-                                  accountHasBalance:
-                                      AccountScope.maybeOf(context)
-                                              ?.account
-                                              ?.hasBalance ??
-                                          false)),
+                                project: quoted,
+                                production: prod,
+                                financial: fin,
+                                accountHasBalance:
+                                    AccountScope.maybeOf(context)
+                                            ?.account
+                                            ?.hasBalance ??
+                                        false,
+                                signature: _signature,
+                              ),
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(width: 10),
