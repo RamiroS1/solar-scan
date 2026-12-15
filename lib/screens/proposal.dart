@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 
 import '../account_scope.dart';
 import '../core.dart';
+import '../data/http_account.dart';
+import '../domain/account_client.dart';
+import '../domain/catalog_validation.dart';
+import '../domain/drawing_account.dart';
+import '../domain/load_sizing.dart';
 import '../domain/sizing.dart';
 import '../domain/system_quote.dart';
 import '../models.dart';
@@ -11,10 +17,8 @@ import '../proposal_pdf.dart';
 import '../scene3d/scene_model.dart';
 import '../scene3d/scene_view.dart';
 import '../services.dart';
-import 'account.dart';
-import '../domain/catalog_validation.dart';
-import '../domain/load_sizing.dart';
 import '../widgets/proposal_sections.dart';
+import 'account.dart';
 
 class ProposalScreen extends StatefulWidget {
   const ProposalScreen({super.key});
@@ -24,8 +28,10 @@ class ProposalScreen extends StatefulWidget {
 
 class _ProposalScreenState extends State<ProposalScreen> {
   bool _busy = false;
+  bool _linkBusy = false;
   double _sunHour = 13;
   bool _showEnv = true;
+  String? _lastShareUrl;
 
   Future<void> _share(
     Project base,
@@ -57,6 +63,59 @@ class _ProposalScreenState extends State<ProposalScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _publishLink(
+    Project base,
+    Project quoted,
+    ProductionResult prod,
+    FinancialResult fin,
+  ) async {
+    final gate = AccountScope.maybeOf(context);
+    final session = gate?.session;
+    if (gate == null || !gate.configured) {
+      _toast('Falta SUPABASE_URL o SUPABASE_ANON_KEY.');
+      return;
+    }
+    if (session == null) {
+      _toast('Entra en Cuenta para publicar el link.');
+      return;
+    }
+    setState(() => _linkBusy = true);
+    try {
+      final client = ProposalShareClient(
+        baseUrl: AccountClient.urlFromEnv,
+        apiKey: AccountClient.keyFromEnv,
+        send: httpAccountSend,
+      );
+      final url = await client.publish(
+        accessToken: session.accessToken,
+        snapshot: ProposalShareSnapshot.of(
+          project: base,
+          quoted: quoted,
+          production: prod,
+          financial: fin,
+        ),
+      );
+      await Clipboard.setData(ClipboardData(text: url.toString()));
+      if (!mounted) return;
+      setState(() => _lastShareUrl = url.toString());
+      base.status = ProjectStatus.sent;
+      Store.of(context).touch();
+      _toast('Link copiado. El cliente lo abre sin instalar la app.');
+    } on AccountException catch (error) {
+      _toast(error.message);
+    } catch (error) {
+      _toast('No se pudo publicar: $error');
+    } finally {
+      if (mounted) setState(() => _linkBusy = false);
+    }
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -363,8 +422,25 @@ class _ProposalScreenState extends State<ProposalScreen> {
                         child: const Text('Cuenta'),
                       ),
                     ),
+                    if (_lastShareUrl != null) ...[
+                      Text(
+                        _lastShareUrl!,
+                        style: const TextStyle(
+                            fontSize: 11, color: T.ink45, fontFamily: T.mono),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     const SizedBox(height: 8),
                     Row(children: [
+                      Expanded(
+                        child: Ghost(
+                          label: _linkBusy ? 'Publicando...' : 'Link web',
+                          onTap: _linkBusy
+                              ? null
+                              : () => _publishLink(p, quoted, prod, fin),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Ghost(
                           label: 'Vista previa',

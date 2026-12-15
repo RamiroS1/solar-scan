@@ -204,7 +204,7 @@ Setup de labels/milestones: [GITHUB_SETUP.md](./GITHUB_SETUP.md)
 
 ## Plan V2
 
-Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 14 y el plano de módulos (E4.2) están en `main`. Fase 2 arranca con variantes de propuesta (E5.1): Basico / Estandar / Premium sobre el mismo techo, cada una con BOM, producción y capex propios.
+Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 14, el plano de módulos (E4.2) y las variantes (E5.1) están en `main`. El link web (E6.1) publica un snapshot de la variante activa: el cliente abre una URL única en el navegador, sin instalar la app.
 
 | Paso | Entrega | Requerimiento | Depende de | Tickets |
 |------|---------|---------------|------------|---------|

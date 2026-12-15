@@ -17,6 +17,7 @@ export 'domain/outline_editor.dart';
 export 'domain/locale_config.dart';
 export 'domain/production.dart';
 export 'domain/proposal_variant.dart';
+export 'domain/proposal_share.dart';
 export 'domain/shade.dart';
 export 'domain/single_line.dart';
 export 'domain/sizing.dart';
