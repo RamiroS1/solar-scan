@@ -22,6 +22,8 @@ class _NumbersScreenState extends State<NumbersScreen> {
   final _tariff = TextEditingController();
   final _cost = TextEditingController();
   final _esc = TextEditingController();
+  final _loanTerm = TextEditingController();
+  final _loanRate = TextEditingController();
   final _tMin = TextEditingController();
   final _tMax = TextEditingController();
   bool _loaded = false;
@@ -37,6 +39,8 @@ class _NumbersScreenState extends State<NumbersScreen> {
     _tariff.text = f.tariffPerKwh.toString();
     _cost.text = f.costPerWp.toString();
     _esc.text = (f.escalation * 100).toStringAsFixed(1);
+    _loanTerm.text = f.loanTermMonths.toString();
+    _loanRate.text = (f.loanAnnualRate * 100).toStringAsFixed(1);
     final system = Store.of(context).current?.system;
     if (system?.designMinC != null) {
       _tMin.text = system!.designMinC!.toString();
@@ -51,6 +55,8 @@ class _NumbersScreenState extends State<NumbersScreen> {
     _tariff.dispose();
     _cost.dispose();
     _esc.dispose();
+    _loanTerm.dispose();
+    _loanRate.dispose();
     _tMin.dispose();
     _tMax.dispose();
     super.dispose();
@@ -71,6 +77,11 @@ class _NumbersScreenState extends State<NumbersScreen> {
     final cur = p.finance.currency;
     final monthlyConsumption = p.annualConsumptionKwh / 12;
     final breakdown = fin.breakdown ?? SystemQuote.buildBreakdown(p);
+    final loan = LoanQuote.of(
+      principal: fin.capex,
+      termMonths: p.finance.loanTermMonths,
+      annualRate: p.finance.loanAnnualRate,
+    );
 
     return Ambient(
       child: Scaffold(
@@ -243,6 +254,19 @@ class _NumbersScreenState extends State<NumbersScreen> {
                             p.finance.escalation = v / 100;
                             state.touch();
                           }),
+                          _numField('Plazo credito (meses)', _loanTerm, (v) {
+                            p.finance.loanTermMonths = v.round().clamp(0, 600);
+                            state.touch();
+                          }),
+                          _numField('Tasa credito % anual', _loanRate, (v) {
+                            p.finance.loanAnnualRate = (v / 100).clamp(0, 2);
+                            state.touch();
+                          }),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'La tasa la pone el instalador. Defecto 0: no inventa un interes de mercado.',
+                            style: TextStyle(fontSize: 11, color: T.ink45),
+                          ),
                         ],
                       ),
                     ),
@@ -253,6 +277,32 @@ class _NumbersScreenState extends State<NumbersScreen> {
                       breakdown: breakdown,
                       currency: cur,
                     ),
+                    if (loan != null) ...[
+                      const SizedBox(height: 10),
+                      Glass(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Label('credito'),
+                            const SizedBox(height: 8),
+                            KV('Cuota mensual',
+                                '$cur${money(loan.monthlyPayment)}'),
+                            KV('Plazo', '${loan.termMonths} meses'),
+                            KV(
+                              'Tasa anual',
+                              '${(loan.annualRate * 100).toStringAsFixed(1)} %',
+                            ),
+                            KV('Total financiado',
+                                '$cur${money(loan.totalPaid)}'),
+                            KV('Contado', '$cur${money(fin.capex)}'),
+                            if (loan.interestTotal > 0)
+                              KV('Intereses',
+                                  '$cur${money(loan.interestTotal)}',
+                                  color: T.clay),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     Glass(
                       child: Column(

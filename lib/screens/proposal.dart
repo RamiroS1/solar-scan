@@ -193,6 +193,11 @@ class _ProposalScreenState extends State<ProposalScreen> {
     final breakdown = fin.breakdown ?? SystemQuote.buildBreakdown(quoted);
     final inv = SystemQuote.resolveInverter(quoted);
     final instant = InstantPowerSimulation.forKwp(quoted.kwp);
+    final loan = LoanQuote.of(
+      principal: fin.capex,
+      termMonths: quoted.finance.loanTermMonths,
+      annualRate: quoted.finance.loanAnnualRate,
+    );
 
     final archetype = Archetype
         .values[p.archetypeIndex.clamp(0, Archetype.values.length - 1)];
@@ -451,6 +456,34 @@ class _ProposalScreenState extends State<ProposalScreen> {
                             color: T.go),
                       ]),
                     ),
+                    if (loan != null) ...[
+                      const SizedBox(height: 10),
+                      Glass(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Label('contado vs credito'),
+                            const SizedBox(height: 8),
+                            KV('Contado', '$cur${money(fin.capex)}'),
+                            KV('Cuota mensual',
+                                '$cur${money(loan.monthlyPayment)}'),
+                            KV(
+                              'Plazo / tasa',
+                              '${loan.termMonths} meses · '
+                              '${(loan.annualRate * 100).toStringAsFixed(1)} % anual',
+                            ),
+                            KV('Total financiado',
+                                '$cur${money(loan.totalPaid)}'),
+                            if (loan.interestTotal > 0)
+                              KV(
+                                'Intereses vs contado',
+                                '$cur${money(loan.interestTotal)}',
+                                color: T.clay,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

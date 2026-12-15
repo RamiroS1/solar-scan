@@ -117,6 +117,7 @@ Aceptación: 5 bombillos de 10 W por 5 h y una nevera de 150 W por 8 h dan 1.450
 | Precisión | Menos de 5 % contra PVcalc, o se documenta la causa. El contraste de diciembre de 2026 deja a Cali en +5,4 % por incidencia y temperatura; ver R3 |
 | Pérdidas | Las actuales (14,6 %), luego desglosadas y editables |
 | Tarifa y COP/Wp | Parámetros del proyecto. Defecto 0, no una cifra de mercado inventada |
+| Crédito | Plazo en meses (defecto 60) y tasa efectiva anual (defecto 0). La tasa la escribe el instalador; no hay una cifra de mercado inventada. Cuota = sistema francés. Con tasa 0, el principal se reparte en cuotas iguales |
 | Catálogo | Los equipos actuales, verificados contra ficha o marcados "sin verificar" |
 | Mapas | `flutter_map`. URL en `SATELLITE_TILE_URL` y token en `SATELLITE_TILE_TOKEN`. Si la URL trae `{token}`, se sustituye. Sin URL, el lienzo de R5A |
 | Metros locales | Radio ecuatorial WGS84, 6.378.137 m. Origen: latitud y longitud del proyecto. x al este, y al norte |

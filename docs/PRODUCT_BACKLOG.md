@@ -204,7 +204,7 @@ Setup de labels/milestones: [GITHUB_SETUP.md](./GITHUB_SETUP.md)
 
 ## Plan V2
 
-Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 14, el plano de módulos (E4.2) y las variantes (E5.1) están en `main`. El link web (E6.1) y la firma del cliente (E6.2) viven en la página pública: canvas, timestamp, estado APROBADO y firma embebida en el PDF.
+Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 14, el plano, las variantes, el link y la firma están en `main`. La cuota mensual (E7.1) usa plazo y tasa del instalador (sistema francés) y compara contado vs financiado.
 
 | Paso | Entrega | Requerimiento | Depende de | Tickets |
 |------|---------|---------------|------------|---------|

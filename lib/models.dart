@@ -175,6 +175,10 @@ class FinancialInputs {
   double selfConsumption;
   int horizonYears;
   String currency;
+  /// Plazo del credito en meses. 0 = no mostrar cuota.
+  int loanTermMonths;
+  /// Tasa efectiva anual del credito. La pone el instalador; defecto 0.
+  double loanAnnualRate;
 
   FinancialInputs({
     double? costPerWp,
@@ -185,6 +189,8 @@ class FinancialInputs {
     this.selfConsumption = .75,
     this.horizonYears = 25,
     String? currency,
+    this.loanTermMonths = 60,
+    this.loanAnnualRate = 0,
   })  : costPerWp = costPerWp ?? LocaleConfig.current.defaultCostPerWp,
         tariffPerKwh = tariffPerKwh ?? LocaleConfig.current.defaultTariffPerKwh,
         currency = currency ?? '${LocaleConfig.current.currencyCode} ';
