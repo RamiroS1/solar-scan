@@ -37,11 +37,12 @@ supabase db push
 supabase functions deploy irradiance
 supabase functions deploy geocode
 supabase functions deploy validate-production
+supabase functions deploy proposal-share
 ```
 
 `EL_ID_DEL_PROYECTO` es el Reference ID del proyecto, en Settings → General.
 
-Las tres funciones quedan públicas (`verify_jwt = false`). El paso de cuentas no las cierra: lo que se paga es el plano, no la irradiancia. Nominatim no usa llave. Hay que llamarlo poco: la función guarda cada dirección.
+Las funciones de clima quedan públicas (`verify_jwt = false`). El paso de cuentas no las cierra: lo que se paga es el plano, no la irradiancia. `proposal-share` también es pública: solo entrega la cotización si se conoce el token. Nominatim no usa llave. Hay que llamarlo poco: la función guarda cada dirección.
 
 ## Cuentas y saldo del plano
 
@@ -53,6 +54,10 @@ Con saldo 0 el PDF del unifilar lleva la marca de agua. Con saldo mayor que cero
 supabase db push
 ```
 
+## Link web de propuesta
+
+La migración `20261215154902_proposal_shares.sql` crea `proposal_shares`. Ya está aplicada en el proyecto. Quien está autenticado publica un snapshot JSON de la variante activa. La función `proposal-share` sirve una página HTML responsive con ese token (`?t=`). El cliente no necesita la app. No hay firma en esta etapa.
+
 ## Funciones
 
 | Función | Entrada | Salida |
@@ -60,6 +65,7 @@ supabase db push
 | `irradiance` | `lat`, `lon` | 12 GHI en kWh/m²/día, 12 temperaturas en °C, fuente y fecha |
 | `geocode` | `q` | latitud, longitud y nombre, solo Colombia |
 | `validate-production` | JSON `lat`, `lon`, `kwp`, `lossPercent`, `tilt`, `azimuth` | kWh/año de PVcalc |
+| `proposal-share` | `t` (token) | HTML de la cotización congelada |
 
 `irradiance` prueba PVGIS 5.3 MRcalc y, si falla, NASA POWER. La caché usa la coordenada redondeada a 0,01°. Ante 429 o 529 espera y reintenta.
 
