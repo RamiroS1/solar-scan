@@ -101,6 +101,7 @@ class ProposalVariants {
       solarSite: base.solarSite,
       variants: base.variants,
       selectedVariantId: variant.id,
+      shareToken: base.shareToken,
     );
   }
 }

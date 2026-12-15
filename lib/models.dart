@@ -365,6 +365,8 @@ class Project {
   List<ProposalVariant> variants;
   /// Variante activa en propuesta. Null = cotiza el layout del proyecto.
   String? selectedVariantId;
+  /// Token del link publico mas reciente. Sirve para leer la firma del cliente.
+  String? shareToken;
 
   Project({
     required this.id,
@@ -394,6 +396,7 @@ class Project {
     this.solarSite,
     List<ProposalVariant>? variants,
     this.selectedVariantId,
+    this.shareToken,
   })  : facets = facets ?? [],
         panels = panels ?? [],
         loads = loads ?? [],

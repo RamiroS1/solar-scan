@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'dart:typed_data';
+
 import '../models.dart';
 import 'account_client.dart';
 import 'drawing_account.dart';
+import 'proposal_signature.dart';
 import 'proposal_variant.dart';
 import 'system_quote.dart';
 
@@ -178,6 +181,57 @@ class ProposalShareClient {
       throw const AccountException('No se pudo crear el link.');
     }
     return publicUrl(baseUrl: baseUrl, token: token);
+  }
+
+  Future<ProposalSignature?> fetchSignature({required String token}) async {
+    final uri = Uri.parse(
+      '${_root()}/functions/v1/proposal-share?t=${Uri.encodeQueryComponent(token)}&format=json',
+    );
+    final response = await send(
+      'GET',
+      uri,
+      headers: {
+        'apikey': apiKey,
+        'Accept': 'application/json',
+      },
+    );
+    if (response.status < 200 || response.status >= 300) {
+      throw AccountException(_error(response.body));
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) return null;
+    return ProposalSignature.fromJson(Map<String, dynamic>.from(decoded));
+  }
+
+  Future<void> submitSignature({
+    required String token,
+    required String signerName,
+    required Uint8List pngBytes,
+  }) async {
+    final signature = ProposalSignature.parse(
+      signerName: signerName,
+      pngBase64: base64Encode(pngBytes),
+      signedAt: DateTime.now().toUtc(),
+    );
+    final uri = Uri.parse(
+      '${_root()}/functions/v1/proposal-share?t=${Uri.encodeQueryComponent(token)}',
+    );
+    final response = await send(
+      'POST',
+      uri,
+      headers: {
+        'apikey': apiKey,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({
+        'signerName': signature.signerName,
+        'signaturePng': base64Encode(signature.pngBytes),
+      }),
+    );
+    if (response.status < 200 || response.status >= 300) {
+      throw AccountException(_error(response.body));
+    }
   }
 
   String _root() => baseUrl.endsWith('/')
