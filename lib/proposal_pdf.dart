@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'domain/catalog_validation.dart';
 import 'domain/dc_ac.dart';
 import 'domain/load_sizing.dart';
+import 'domain/proposal_signature.dart';
 import 'domain/solar_site.dart';
 import 'domain/system_quote.dart';
 import 'models.dart';
@@ -23,6 +24,7 @@ Future<Uint8List> buildProposalPdf({
   String companyContact = 'Valores en COP',
   bool accountHasBalance = false,
   bool compress = true,
+  ProposalSignature? signature,
 }) async {
   final doc = pw.Document(compress: compress);
   final diagram = SingleLineDiagram.of(
@@ -283,7 +285,70 @@ Future<Uint8List> buildProposalPdf({
     companyName: companyName,
   ));
 
+  if (signature != null) {
+    doc.addPage(_signaturePage(
+      project: project,
+      companyName: companyName,
+      signature: signature,
+    ));
+  }
+
   return doc.save();
+}
+
+pw.Page _signaturePage({
+  required Project project,
+  required String companyName,
+  required ProposalSignature signature,
+}) {
+  final when = signature.signedAt.toUtc();
+  final stamp =
+      '${when.year.toString().padLeft(4, '0')}-'
+      '${when.month.toString().padLeft(2, '0')}-'
+      '${when.day.toString().padLeft(2, '0')} '
+      '${when.hour.toString().padLeft(2, '0')}:'
+      '${when.minute.toString().padLeft(2, '0')} UTC';
+  final image = pw.MemoryImage(signature.pngBytes);
+  return pw.Page(
+    margin: const pw.EdgeInsets.fromLTRB(36, 32, 36, 36),
+    build: (context) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text('Aceptacion del cliente',
+            style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 2),
+        pw.Text(
+          '$companyName - ${project.customer} - ${project.address}',
+          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+        ),
+        pw.SizedBox(height: 16),
+        pw.Text('APROBADO',
+            style: pw.TextStyle(
+                fontSize: 14,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.green800)),
+        pw.SizedBox(height: 8),
+        pw.Text('Firmado por: ${signature.signerName}',
+            style: const pw.TextStyle(fontSize: 11)),
+        pw.Text('Fecha: $stamp', style: const pw.TextStyle(fontSize: 11)),
+        pw.SizedBox(height: 16),
+        pw.Container(
+          width: 360,
+          height: 140,
+          padding: const pw.EdgeInsets.all(8),
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(color: PdfColors.grey400, width: 1),
+          ),
+          child: pw.Image(image, fit: pw.BoxFit.contain),
+        ),
+        pw.Spacer(),
+        pw.Text(
+          'Firma electronica capturada en el link publico de la propuesta.',
+          style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+        ),
+      ],
+    ),
+  );
 }
 
 pw.Page _roofPlanPage({

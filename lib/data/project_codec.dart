@@ -38,6 +38,7 @@ Map<String, dynamic> projectToMap(Project p) => {
       'solarSite': p.solarSite == null ? null : _siteToMap(p.solarSite!),
       'variants': p.variants.map(_variantToMap).toList(),
       'selectedVariantId': p.selectedVariantId,
+      'shareToken': p.shareToken,
     };
 
 Project projectFromMap(Map<String, dynamic> json) => Project(
@@ -88,6 +89,7 @@ Project projectFromMap(Map<String, dynamic> json) => Project(
           _variantFromMap(raw as Map<String, dynamic>),
       ],
       selectedVariantId: json['selectedVariantId'] as String?,
+      shareToken: json['shareToken'] as String?,
     );
 
 Map<String, dynamic> _offset(Offset p) => {'x': p.dx, 'y': p.dy};

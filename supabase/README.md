@@ -56,7 +56,9 @@ supabase db push
 
 ## Link web de propuesta
 
-La migración `20261215154902_proposal_shares.sql` crea `proposal_shares`. Ya está aplicada en el proyecto. Quien está autenticado publica un snapshot JSON de la variante activa. La función `proposal-share` sirve una página HTML responsive con ese token (`?t=`). El cliente no necesita la app. No hay firma en esta etapa.
+La migración `20261215154902_proposal_shares.sql` crea `proposal_shares`. Ya está aplicada en el proyecto. Quien está autenticado publica un snapshot JSON de la variante activa. La función `proposal-share` sirve una página HTML responsive con ese token (`?t=`). El cliente no necesita la app.
+
+La migración `20261215165650_proposal_signatures.sql` agrega firma, timestamp y estado `approved`. El cliente dibuja en el canvas del link; al firmar, el estado pasa a APROBADO. La app puede leer esa firma (`format=json`) y embeberla en el PDF.
 
 ## Funciones
 
