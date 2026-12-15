@@ -261,6 +261,8 @@ Map<String, dynamic> _financeToMap(FinancialInputs finance) => {
       'selfConsumption': finance.selfConsumption,
       'horizonYears': finance.horizonYears,
       'currency': finance.currency,
+      'loanTermMonths': finance.loanTermMonths,
+      'loanAnnualRate': finance.loanAnnualRate,
     };
 
 FinancialInputs _financeFromMap(Map<String, dynamic>? json) {
@@ -277,7 +279,11 @@ FinancialInputs _financeFromMap(Map<String, dynamic>? json) {
     ..selfConsumption = (json['selfConsumption'] as num?)?.toDouble() ??
         finance.selfConsumption
     ..horizonYears = (json['horizonYears'] as num?)?.toInt() ?? finance.horizonYears
-    ..currency = json['currency'] as String? ?? finance.currency;
+    ..currency = json['currency'] as String? ?? finance.currency
+    ..loanTermMonths =
+        (json['loanTermMonths'] as num?)?.toInt() ?? finance.loanTermMonths
+    ..loanAnnualRate =
+        (json['loanAnnualRate'] as num?)?.toDouble() ?? finance.loanAnnualRate;
   return finance;
 }
 

@@ -15,6 +15,7 @@ export 'domain/satellite_tiles.dart';
 export 'domain/load_sizing.dart';
 export 'domain/outline_editor.dart';
 export 'domain/locale_config.dart';
+export 'domain/loan_quote.dart';
 export 'domain/production.dart';
 export 'domain/proposal_variant.dart';
 export 'domain/proposal_share.dart';

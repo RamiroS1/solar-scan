@@ -65,6 +65,8 @@ class ProposalVariants {
       selfConsumption: base.finance.selfConsumption,
       horizonYears: base.finance.horizonYears,
       currency: base.finance.currency,
+      loanTermMonths: base.finance.loanTermMonths,
+      loanAnnualRate: base.finance.loanAnnualRate,
     );
     return Project(
       id: base.id,

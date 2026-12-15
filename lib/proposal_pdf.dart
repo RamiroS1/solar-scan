@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'domain/catalog_validation.dart';
 import 'domain/dc_ac.dart';
 import 'domain/load_sizing.dart';
+import 'domain/loan_quote.dart';
 import 'domain/proposal_signature.dart';
 import 'domain/solar_site.dart';
 import 'domain/system_quote.dart';
@@ -249,11 +250,18 @@ Future<Uint8List> buildProposalPdf({
                 : 'n/d'
           ],
         ]),
+        ..._loanPdfBlocks(
+          project: project,
+          capex: financial.capex,
+          currency: cur,
+          primary: primary,
+        ),
         pw.SizedBox(height: 20),
         pw.Text(
           'kWp = potencia del hardware. kWh/ano = produccion estimada segun '
           'irradiancia regional. Estimacion basada en condiciones declaradas; '
-          'la produccion real puede variar por clima, sombreado y habitos.',
+          'la produccion real puede variar por clima, sombreado y habitos. '
+          'La tasa del credito la declara el instalador; no es una cifra de mercado.',
           style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
         ),
       ],
@@ -349,6 +357,39 @@ pw.Page _signaturePage({
       ],
     ),
   );
+}
+
+List<pw.Widget> _loanPdfBlocks({
+  required Project project,
+  required double capex,
+  required String currency,
+  required PdfColor primary,
+}) {
+  final loan = LoanQuote.of(
+    principal: capex,
+    termMonths: project.finance.loanTermMonths,
+    annualRate: project.finance.loanAnnualRate,
+  );
+  if (loan == null) return const [];
+  return [
+    pw.SizedBox(height: 18),
+    _title('Contado vs credito', primary),
+    _table([
+      ['Contado (una sola cuota)', '$currency${money(capex)}'],
+      ['Cuota mensual', '$currency${money(loan.monthlyPayment)}'],
+      [
+        'Plazo',
+        '${loan.termMonths} meses',
+      ],
+      [
+        'Tasa efectiva anual',
+        '${(loan.annualRate * 100).toStringAsFixed(1)} %',
+      ],
+      ['Total financiado', '$currency${money(loan.totalPaid)}'],
+      if (loan.interestTotal > 0)
+        ['Intereses vs contado', '$currency${money(loan.interestTotal)}'],
+    ]),
+  ];
 }
 
 pw.Page _roofPlanPage({

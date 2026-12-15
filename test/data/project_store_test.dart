@@ -30,6 +30,8 @@ void main() {
     expect(restored.solarSite?.outsideCountry, isFalse);
     expect(restored.module.wp, 450);
     expect(restored.finance.tariffPerKwh, 700);
+    expect(restored.finance.loanTermMonths, 48);
+    expect(restored.finance.loanAnnualRate, closeTo(0.14, 1e-9));
     expect(restored.system.inverterId, 'fronius5');
     expect(restored.system.designMinC, 8);
     expect(restored.system.designMaxC, 40);
@@ -83,7 +85,9 @@ Project _sample() {
   project.finance
     ..tariffPerKwh = 700
     ..costPerWp = 3200
-    ..currency = 'COP ';
+    ..currency = 'COP '
+    ..loanTermMonths = 48
+    ..loanAnnualRate = 0.14;
   project.system
     ..includeBattery = true
     ..batteryId = 'byd10'
