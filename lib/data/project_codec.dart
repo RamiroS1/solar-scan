@@ -36,6 +36,8 @@ Map<String, dynamic> projectToMap(Project p) => {
       'drawMode': p.drawMode.name,
       'system': _systemToMap(p.system),
       'solarSite': p.solarSite == null ? null : _siteToMap(p.solarSite!),
+      'variants': p.variants.map(_variantToMap).toList(),
+      'selectedVariantId': p.selectedVariantId,
     };
 
 Project projectFromMap(Map<String, dynamic> json) => Project(
@@ -81,6 +83,11 @@ Project projectFromMap(Map<String, dynamic> json) => Project(
       solarSite: json['solarSite'] == null
           ? null
           : _siteFromMap(json['solarSite'] as Map<String, dynamic>),
+      variants: [
+        for (final raw in json['variants'] as List<dynamic>? ?? const [])
+          _variantFromMap(raw as Map<String, dynamic>),
+      ],
+      selectedVariantId: json['selectedVariantId'] as String?,
     );
 
 Map<String, dynamic> _offset(Offset p) => {'x': p.dx, 'y': p.dy};
@@ -334,4 +341,22 @@ SolarSiteProfile _siteFromMap(Map<String, dynamic> json) => SolarSiteProfile(
       fetchedAt: json['fetchedAt'] == null
           ? null
           : DateTime.parse(json['fetchedAt'] as String),
+    );
+
+Map<String, dynamic> _variantToMap(ProposalVariant variant) => {
+      'id': variant.id,
+      'name': variant.name,
+      'panelCount': variant.panelCount,
+      'includeBattery': variant.includeBattery,
+      if (variant.moduleId != null) 'moduleId': variant.moduleId,
+      if (variant.costPerWp != null) 'costPerWp': variant.costPerWp,
+    };
+
+ProposalVariant _variantFromMap(Map<String, dynamic> json) => ProposalVariant(
+      id: json['id'] as String? ?? 'variant',
+      name: json['name'] as String? ?? 'Opcion',
+      panelCount: (json['panelCount'] as num?)?.toInt() ?? 0,
+      includeBattery: json['includeBattery'] as bool? ?? false,
+      moduleId: json['moduleId'] as String?,
+      costPerWp: (json['costPerWp'] as num?)?.toDouble(),
     );

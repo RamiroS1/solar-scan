@@ -204,7 +204,7 @@ Setup de labels/milestones: [GITHUB_SETUP.md](./GITHUB_SETUP.md)
 
 ## Plan V2
 
-Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 14 están en `main`. El plano de módulos del PDF (E4.2) dibuja el mismo contorno, los obstáculos y los módulos que la pantalla de diseño, con la leyenda de cantidad y área.
+Especificación: [REQUERIMIENTOS_V2.md](./REQUERIMIENTOS_V2.md). El país de la herramienta es Colombia. Los pasos 1 a 14 y el plano de módulos (E4.2) están en `main`. Fase 2 arranca con variantes de propuesta (E5.1): Basico / Estandar / Premium sobre el mismo techo, cada una con BOM, producción y capex propios.
 
 | Paso | Entrega | Requerimiento | Depende de | Tickets |
 |------|---------|---------------|------------|---------|
