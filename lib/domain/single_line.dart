@@ -194,7 +194,7 @@ class SingleLineDiagram {
         title: 'Cargas',
         lines: [
           'Ramal en el punto de conexion.',
-          'Consumo declarado ${project.annualConsumptionKwh.round()} kWh/ano. Sin cuadro de cargas.',
+          'Consumo declarado ${project.annualConsumptionKwh.round()} kWh/año. Sin cuadro de cargas.',
         ],
         status: SingleLineStatus.missing,
       );
