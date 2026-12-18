@@ -1,10 +1,17 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
-/// Tokens del sistema de diseno v1.0 (light glass).
+/// Tokens del sistema de diseño v2 (tablero claro: tarjetas blancas,
+/// píldoras negras y acento ámbar).
 class T {
-  static const bg = Color(0xFFEEF1F5);
-  static const bg2 = Color(0xFFF7F9FB);
+  static const bg = Color(0xFFF4F1EA);
+  static const bg2 = Color(0xFFFBFAF7);
+
+  /// Blanco de las tarjetas.
+  static const paper = Color(0xFFFFFFFF);
+
+  /// Fondo de la tarjeta oscura que destaca la cifra principal.
+  static const night = Color(0xFF15191F);
   static const ink = Color(0xFF0C1B2E);
   static const ink70 = Color(0xA80C1B2E);
   static const ink45 = Color(0x730C1B2E);
@@ -18,7 +25,8 @@ class T {
   static const clay = Color(0xFFE4573D);
   static const go = Color(0xFF10855A);
 
-  static const edge = Color(0xEBFFFFFF);
+  /// Borde fino de controles sobre tarjetas blancas.
+  static const edge = Color(0x1F0C1B2E);
 
   static const gradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -39,7 +47,8 @@ class T {
   static ThemeData theme() {
     final base = ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: volt, surface: bg2),
+      colorScheme: ColorScheme.fromSeed(
+          seedColor: sun, primary: ink, surface: bg2),
       scaffoldBackgroundColor: bg,
     );
     return base.copyWith(
@@ -67,12 +76,12 @@ class Ambient extends StatelessWidget {
         Positioned(
           top: -140,
           right: -120,
-          child: _Blob(color: T.volt.withOpacity(.30), size: 340),
+          child: _Blob(color: T.sun.withOpacity(.22), size: 360),
         ),
         Positioned(
           bottom: -160,
           left: -120,
-          child: _Blob(color: T.iris.withOpacity(.26), size: 360),
+          child: _Blob(color: const Color(0xFFFFE27A).withOpacity(.30), size: 380),
         ),
         child,
       ],
@@ -100,65 +109,58 @@ class _Blob extends StatelessWidget {
   }
 }
 
-/// Superficie de vidrio esmerilado. Es el contenedor base de toda la app.
+/// Tarjeta base de toda la app: blanca, opaca y muy redondeada. Conserva el
+/// nombre `Glass` de la versión anterior para no tocar cada pantalla.
 class Glass extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final Color? border;
+  final Color? color;
   final VoidCallback? onTap;
 
   const Glass({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(15),
-    this.radius = 20,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 24,
     this.border,
+    this.color,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
-    return ClipRRect(
-      borderRadius: r,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: r,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.white.withOpacity(.74),
-                Colors.white.withOpacity(.54),
-              ],
-            ),
-            border: Border.all(color: border ?? T.edge, width: border != null ? 1.5 : 1),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0E2A4E).withOpacity(.13),
-                blurRadius: 26,
-                offset: const Offset(0, 10),
-              ),
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        color: color ?? T.paper,
+        borderRadius: r,
+        border: Border.all(
+            color: border ?? T.hair, width: border != null ? 1.5 : 1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F2B2410),
+            blurRadius: 24,
+            offset: Offset(0, 8),
           ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: r,
-              child: Padding(padding: padding, child: child),
-            ),
-          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: r,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: r,
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );
   }
 }
 
-/// Boton principal con el degradado del modulo.
+/// Botón principal: píldora negra, como la pestaña activa del tablero.
 class Primary extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
@@ -176,10 +178,10 @@ class Primary extends StatelessWidget {
           height: height,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            gradient: T.gradient,
-            borderRadius: BorderRadius.circular(16),
+            color: T.ink,
+            borderRadius: BorderRadius.circular(height),
             boxShadow: on
-                ? [BoxShadow(color: T.volt.withOpacity(.42), blurRadius: 20, offset: const Offset(0, 10))]
+                ? const [BoxShadow(color: Color(0x2E0C1B2E), blurRadius: 18, offset: Offset(0, 8))]
                 : null,
           ),
           child: Text(
@@ -210,9 +212,9 @@ class Ghost extends StatelessWidget {
         height: 52,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(.72),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: T.edge),
+          color: T.paper,
+          borderRadius: BorderRadius.circular(52),
+          border: Border.all(color: T.hair),
         ),
         child: Text(label,
             style: const TextStyle(
@@ -222,7 +224,7 @@ class Ghost extends StatelessWidget {
   }
 }
 
-/// Cifra medida: siempre monoespaciada, para que los digitos no bailen.
+/// Cifra medida: sans en negrita con dígitos tabulares, para que no bailen.
 class Readout extends StatelessWidget {
   final String value;
   final String? unit;
@@ -236,11 +238,11 @@ class Readout extends StatelessWidget {
       text: TextSpan(
         text: value,
         style: TextStyle(
-          fontFamily: T.mono,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           fontSize: size,
           height: 1,
           letterSpacing: -1,
+          fontFeatures: const [FontFeature.tabularFigures()],
           color: color ?? T.ink,
         ),
         children: [
@@ -248,8 +250,7 @@ class Readout extends StatelessWidget {
             TextSpan(
               text: '  $unit',
               style: TextStyle(
-                fontFamily: T.mono,
-                fontWeight: FontWeight.w400,
+                fontWeight: FontWeight.w500,
                 fontSize: size * .4,
                 color: T.ink45,
                 letterSpacing: 0,
@@ -301,9 +302,12 @@ class KV extends StatelessWidget {
         border: Border(bottom: BorderSide(color: T.hair)),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(k, style: const TextStyle(fontSize: 12.5, color: T.ink45)),
+          Expanded(
+            child: Text(k,
+                style: const TextStyle(fontSize: 12.5, color: T.ink45)),
+          ),
+          const SizedBox(width: 12),
           Text(v,
               style: TextStyle(
                   fontFamily: T.mono,

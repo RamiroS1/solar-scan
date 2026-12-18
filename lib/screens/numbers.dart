@@ -10,7 +10,11 @@ import '../models.dart';
 import '../painters.dart';
 import '../services.dart';
 import '../domain/catalog_validation.dart';
+import '../domain/dashboard_summary.dart';
 import '../domain/dc_ac.dart';
+import '../scene3d/scene_model.dart';
+import '../scene3d/scene_view.dart';
+import '../widgets/dashboard_charts.dart';
 import '../widgets/loss_editor.dart';
 import '../widgets/proposal_sections.dart';
 import '../widgets/solar_profile_form.dart';
@@ -79,7 +83,6 @@ class _NumbersScreenState extends State<NumbersScreen> {
     final fin = Finance.analyze(
         annualKwh: prod.annual, kwp: p.kwp, i: p.finance, project: p);
     final cur = p.finance.currency;
-    final monthlyConsumption = p.annualConsumptionKwh / 12;
     final breakdown = fin.breakdown ?? SystemQuote.buildBreakdown(p);
     final loan = LoanQuote.of(
       principal: fin.capex,
@@ -87,125 +90,30 @@ class _NumbersScreenState extends State<NumbersScreen> {
       annualRate: p.finance.loanAnnualRate,
     );
 
+    final summary = DashboardSummary.of(p);
+
     return Ambient(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Numeros')),
+        appBar: AppBar(title: const Text('Números')),
         body: SafeArea(
           top: false,
           child: Column(
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   children: [
-                    Row(children: [
-                      Expanded(
-                        child: Glass(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Label('kWp STC'),
-                              const SizedBox(height: 6),
-                              Readout(p.kwp.toStringAsFixed(2),
-                                  unit: 'kWp', size: 21),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Glass(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Label('kW AC'),
-                              const SizedBox(height: 6),
-                              Readout(
-                                  SystemQuote.resolveInverter(p)
-                                      .acKwForDisplay
-                                      .toStringAsFixed(1),
-                                  unit: 'kW',
-                                  size: 21),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Expanded(
-                        child: Glass(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Label('energia'),
-                              const SizedBox(height: 6),
-                              Readout(prod.annual.round().toString(),
-                                  unit: 'kWh/ano', size: 21),
-                              if (prod.shadeOnBeam > 0)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 6),
-                                  child: Text(
-                                    'Sombra: ${(prod.shadeOnBeam * 100).toStringAsFixed(1)} % del haz',
-                                    style: const TextStyle(
-                                        fontSize: 11, color: T.clay),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Glass(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Label('rendimiento'),
-                              const SizedBox(height: 6),
-                              Readout(prod.specificYield.round().toString(),
-                                  unit: 'kWh/kWp', size: 21),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ]),
-                    if (!p.module.isVerified || !checkPanel(p.module).passes)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
-                        child: Text(
-                          'Este panel esta sin verificar: la ficha no confirma la potencia.',
-                          style: TextStyle(fontSize: 12, color: T.clay),
-                        ),
-                      ),
-                    const SizedBox(height: 10),
-                    Glass(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Label('produccion mensual vs consumo'),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            height: 120,
-                            child: CustomPaint(
-                              size: Size.infinite,
-                              painter: BarsPainter(prod.monthly,
-                                  reference: monthlyConsumption),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            p.annualConsumptionKwh > 0
-                                ? 'Cubre el ${(prod.annual / p.annualConsumptionKwh * 100).round()} % del consumo anual declarado.'
-                                : 'Sin consumo declarado.',
-                            style: const TextStyle(
-                                fontSize: 11.5, color: T.ink70),
-                          ),
-                        ],
-                      ),
+                    LayoutBuilder(
+                      builder: (context, c) =>
+                          _dashboard(p, summary, cur, wide: c.maxWidth >= 840),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 20),
+                    const Padding(
+                      padding: EdgeInsets.only(left: 4),
+                      child: Label('detalle técnico'),
+                    ),
+                    const SizedBox(height: 8),
                     Glass(
                       child: SolarProfileForm(
                         latitude: p.latitude,
@@ -258,11 +166,11 @@ class _NumbersScreenState extends State<NumbersScreen> {
                             p.finance.escalation = v / 100;
                             state.touch();
                           }),
-                          _numField('Plazo credito (meses)', _loanTerm, (v) {
+                          _numField('Plazo crédito (meses)', _loanTerm, (v) {
                             p.finance.loanTermMonths = v.round().clamp(0, 600);
                             state.touch();
                           }),
-                          _numField('Tasa credito % anual', _loanRate, (v) {
+                          _numField('Tasa crédito % anual', _loanRate, (v) {
                             p.finance.loanAnnualRate = (v / 100).clamp(0, 2);
                             state.touch();
                           }),
@@ -287,7 +195,7 @@ class _NumbersScreenState extends State<NumbersScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Label('credito'),
+                            const Label('crédito'),
                             const SizedBox(height: 8),
                             KV('Cuota mensual',
                                 '$cur${money(loan.monthlyPayment)}'),
@@ -307,40 +215,6 @@ class _NumbersScreenState extends State<NumbersScreen> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 10),
-                    Glass(
-                      child: Column(
-                        children: [
-                          const Align(
-                              alignment: Alignment.centerLeft,
-                              child: Label('retorno')),
-                          const SizedBox(height: 10),
-                          Center(
-                            child: Readout(
-                              fin.payback >= 0
-                                  ? fin.payback.toStringAsFixed(1)
-                                  : '--',
-                              unit: 'anos',
-                              size: 44,
-                              color: T.volt,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          KV('Inversion', '$cur${money(fin.capex)}'),
-                          KV('Ahorro primer ano',
-                              '$cur${money(fin.firstYear)}'),
-                          KV('Ahorro a ${p.finance.horizonYears} anos',
-                              '$cur${money(fin.cumulative)}',
-                              color: T.go),
-                          KV('VPN', '$cur${money(fin.npv)}'),
-                          KV(
-                              'TIR',
-                              fin.irr != null
-                                  ? '${(fin.irr! * 100).toStringAsFixed(1)} %'
-                                  : 'n/d'),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -358,6 +232,244 @@ class _NumbersScreenState extends State<NumbersScreen> {
       ),
     );
   }
+
+
+  Widget _dashboard(Project p, DashboardSummary s, String cur,
+      {required bool wide}) {
+    const gap = SizedBox(width: 12, height: 12);
+    final hero = _hero(p, s);
+    final kpis = _kpis(p, s);
+    final monthly = _monthlyCard(s);
+    final savings = _savingsCard(s, cur);
+    if (!wide) {
+      return Column(children: [hero, gap, kpis, gap, monthly, gap, savings]);
+    }
+    return Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(flex: 5, child: hero),
+        gap,
+        Expanded(flex: 6, child: kpis),
+      ]),
+      gap,
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(flex: 6, child: monthly),
+        gap,
+        Expanded(flex: 5, child: savings),
+      ]),
+    ]);
+  }
+
+  Widget _hero(Project p, DashboardSummary s) {
+    final archetype = Archetype
+        .values[p.archetypeIndex.clamp(0, Archetype.values.length - 1)];
+    return Glass(
+      key: const Key('dashboard-hero'),
+      padding: const EdgeInsets.all(8),
+      child: AspectRatio(
+        aspectRatio: 1.3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Stack(children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFFDFBF6), Color(0xFFEDE7D9)],
+                  ),
+                ),
+                child: SceneView(
+                  archetype: archetype,
+                  panels: s.panels.clamp(0, archetype.maxPanels),
+                  interactive: false,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 10,
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                _pill('${s.kwp.toStringAsFixed(2)} kWp'),
+                _pill('${s.acKw.toStringAsFixed(1)} kW AC'),
+                _pill('${s.panels} paneles'),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: T.paper.withValues(alpha: .94),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: T.hair),
+        ),
+        child: Text(text,
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                fontFeatures: [FontFeature.tabularFigures()])),
+      );
+
+  Widget _tile(Key key, String label, List<Widget> body) => Glass(
+        key: key,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [Label(label), const SizedBox(height: 10), ...body],
+        ),
+      );
+
+  Widget _kpis(Project p, DashboardSummary s) {
+    const gap = SizedBox(width: 12, height: 12);
+    final payback = s.paybackYears;
+    final energy = _tile(const Key('kpi-energy'), 'energía', [
+      CountUp(s.annualKwh,
+          format: (v) => v.round().toString(), unit: 'kWh/año', size: 26),
+      if (s.shadeOnBeam > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            'Sombra: ${(s.shadeOnBeam * 100).toStringAsFixed(1)} % del haz',
+            style: const TextStyle(fontSize: 11, color: T.clay),
+          ),
+        ),
+      if (!p.module.isVerified || !checkPanel(p.module).passes)
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text(
+            'Panel sin verificar: la ficha no confirma la potencia.',
+            style: TextStyle(fontSize: 11, color: T.clay),
+          ),
+        ),
+    ]);
+    final yieldTile = _tile(const Key('kpi-yield'), 'rendimiento', [
+      CountUp(s.specificYield,
+          format: (v) => v.round().toString(), unit: 'kWh/kWp', size: 26),
+    ]);
+    final paybackTile = _tile(const Key('kpi-payback'), 'retorno', [
+      payback == null
+          ? const Readout('—', unit: 'años', size: 26)
+          : CountUp(payback,
+              format: (v) => v.toStringAsFixed(1), unit: 'años', size: 26),
+    ]);
+    final coverageTile = _tile(const Key('kpi-coverage'), 'cobertura', [
+      Center(
+        child: SizedBox(
+            height: 92, child: CoverageRing(coverage: s.coverage)),
+      ),
+    ]);
+    Widget pair(Widget a, Widget b) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [Expanded(child: a), gap, Expanded(child: b)],
+          ),
+        );
+    return Column(children: [
+      pair(energy, yieldTile),
+      gap,
+      pair(paybackTile, coverageTile),
+    ]);
+  }
+
+  Widget _monthlyCard(DashboardSummary s) => Glass(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Expanded(child: Label('producción mensual')),
+              if (s.monthlyConsumptionKwh > 0)
+                const Text('- - consumo',
+                    style: TextStyle(fontSize: 11, color: T.ink70)),
+            ]),
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 160,
+              child: MonthlyBars(
+                monthly: s.monthlyKwh,
+                reference: s.monthlyConsumptionKwh,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              s.coverage != null
+                  ? 'Cubre el ${(s.coverage! * 100).round()} % del consumo anual declarado.'
+                  : 'Sin consumo declarado.',
+              style: const TextStyle(fontSize: 11.5, color: T.ink70),
+            ),
+          ],
+        ),
+      );
+
+  Widget _savingsCard(DashboardSummary s, String cur) {
+    final payback = s.paybackYears;
+    const small = TextStyle(fontSize: 11, color: Colors.white54);
+    return Glass(
+      key: const Key('savings-card'),
+      color: T.night,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Ahorro a ${s.horizonYears} años',
+              style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white70)),
+          const SizedBox(height: 8),
+          CountUp(s.savingsOverHorizon,
+              format: (v) => '$cur${money(v)}', size: 32, color: Colors.white),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 110,
+            child: FlowCurve(cumulative: s.cumulativeFlow, payback: payback),
+          ),
+          const SizedBox(height: 6),
+          Row(children: [
+            const Text('año 0', style: small),
+            Expanded(
+              child: Text(
+                payback != null
+                    ? 'flujo acumulado · retorno en ${payback.toStringAsFixed(1)} años'
+                    : 'flujo acumulado · sin retorno en el horizonte',
+                textAlign: TextAlign.center,
+                style: small,
+              ),
+            ),
+            Text('año ${s.horizonYears}', style: small),
+          ]),
+          const SizedBox(height: 14),
+          _darkKV('Inversión', '$cur${money(s.capex)}'),
+          _darkKV('Ahorro primer año', '$cur${money(s.firstYearSavings)}'),
+          _darkKV('VPN', '$cur${money(s.npv)}'),
+          _darkKV('TIR',
+              s.irr != null ? '${(s.irr! * 100).toStringAsFixed(1)} %' : 'n/d'),
+          if (s.loanMonthlyPayment != null)
+            _darkKV('Cuota mensual', '$cur${money(s.loanMonthlyPayment!)}'),
+        ],
+      ),
+    );
+  }
+
+  Widget _darkKV(String k, String v) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          Expanded(
+            child: Text(k,
+                style: const TextStyle(fontSize: 12.5, color: Colors.white60)),
+          ),
+          Text(v,
+              style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  fontFeatures: [FontFeature.tabularFigures()])),
+        ]),
+      );
 
   Widget _dcAcCard(Project project, VoidCallback onChanged) {
     final check = DcAc.of(project);
