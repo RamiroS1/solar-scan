@@ -32,8 +32,31 @@ jobs:
 
       - run: flutter pub get
 
+      # Las llaves se compilan en la app (String.fromEnvironment). Sin ellas la
+      # app publicada muestra "Falta SUPABASE_URL o SUPABASE_ANON_KEY".
+      - name: Check Supabase secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Faltan los secrets SUPABASE_URL y/o SUPABASE_ANON_KEY (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
       # OJO: base-href debe coincidir con el nombre del repositorio.
-      - run: flutter build web --release --base-href "/solar-scan/"
+      - name: Build web
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SATELLITE_TILE_URL: ${{ secrets.SATELLITE_TILE_URL }}
+          SATELLITE_TILE_TOKEN: ${{ secrets.SATELLITE_TILE_TOKEN }}
+        run: |
+          flutter build web --release --base-href "/solar-scan/" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=SATELLITE_TILE_URL="$SATELLITE_TILE_URL" \
+            --dart-define=SATELLITE_TILE_TOKEN="$SATELLITE_TILE_TOKEN"
 
       - uses: actions/upload-pages-artifact@v3
         with:

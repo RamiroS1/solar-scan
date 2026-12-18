@@ -9,6 +9,7 @@ import '../domain/account_client.dart';
 import '../domain/catalog_validation.dart';
 import '../domain/drawing_account.dart';
 import '../domain/load_sizing.dart';
+import '../domain/proposal_readiness.dart';
 import '../domain/sizing.dart';
 import '../domain/system_quote.dart';
 import '../models.dart';
@@ -190,6 +191,8 @@ class _ProposalScreenState extends State<ProposalScreen> {
         i: quoted.finance,
         project: quoted);
     final cur = quoted.finance.currency;
+    final missing = ProposalReadiness.missing(quoted, annualKwh: prod.annual);
+    final ready = missing.isEmpty;
     final breakdown = fin.breakdown ?? SystemQuote.buildBreakdown(quoted);
     final inv = SystemQuote.resolveInverter(quoted);
     final inverterWarnings = SystemQuote.inverterChoice(quoted).warnings;
@@ -238,8 +241,7 @@ class _ProposalScreenState extends State<ProposalScreen> {
                       onChanged: () {
                         final variant = ProposalVariants.selectedOf(p);
                         if (variant != null) {
-                          variant.includeBattery =
-                              quoted.system.includeBattery;
+                          variant.includeBattery = quoted.system.includeBattery;
                           p.system.batteryId = quoted.system.batteryId;
                         } else {
                           p.system.includeBattery =
@@ -471,7 +473,7 @@ class _ProposalScreenState extends State<ProposalScreen> {
                             KV(
                               'Plazo / tasa',
                               '${loan.termMonths} meses · '
-                              '${(loan.annualRate * 100).toStringAsFixed(1)} % anual',
+                                  '${(loan.annualRate * 100).toStringAsFixed(1)} % anual',
                             ),
                             KV('Total financiado',
                                 '$cur${money(loan.totalPaid)}'),
@@ -529,6 +531,11 @@ class _ProposalScreenState extends State<ProposalScreen> {
                           child: const Text('Buscar firma'),
                         ),
                       ),
+                    for (final line in missing)
+                      Text(
+                        line,
+                        style: const TextStyle(fontSize: 12, color: T.clay),
+                      ),
                     for (final w in inverterWarnings)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
@@ -541,7 +548,7 @@ class _ProposalScreenState extends State<ProposalScreen> {
                       Expanded(
                         child: Ghost(
                           label: _linkBusy ? 'Publicando...' : 'Link web',
-                          onTap: _linkBusy
+                          onTap: _linkBusy || !ready
                               ? null
                               : () => _publishLink(p, quoted, prod, fin),
                         ),
@@ -550,23 +557,25 @@ class _ProposalScreenState extends State<ProposalScreen> {
                       Expanded(
                         child: Ghost(
                           label: 'Vista previa',
-                          onTap: () async {
-                            await _syncSignature(p);
-                            if (!mounted) return;
-                            await Printing.layoutPdf(
-                              onLayout: (_) => buildProposalPdf(
-                                project: quoted,
-                                production: prod,
-                                financial: fin,
-                                accountHasBalance:
-                                    AccountScope.maybeOf(context)
-                                            ?.account
-                                            ?.hasBalance ??
-                                        false,
-                                signature: _signature,
-                              ),
-                            );
-                          },
+                          onTap: !ready
+                              ? null
+                              : () async {
+                                  await _syncSignature(p);
+                                  if (!mounted) return;
+                                  await Printing.layoutPdf(
+                                    onLayout: (_) => buildProposalPdf(
+                                      project: quoted,
+                                      production: prod,
+                                      financial: fin,
+                                      accountHasBalance:
+                                          AccountScope.maybeOf(context)
+                                                  ?.account
+                                                  ?.hasBalance ??
+                                              false,
+                                      signature: _signature,
+                                    ),
+                                  );
+                                },
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -574,7 +583,7 @@ class _ProposalScreenState extends State<ProposalScreen> {
                         flex: 2,
                         child: Primary(
                           label: _busy ? 'Generando...' : 'Enviar PDF',
-                          onTap: _busy
+                          onTap: _busy || !ready
                               ? null
                               : () => _share(p, quoted, prod, fin),
                         ),
@@ -664,8 +673,8 @@ class _ProposalScreenState extends State<ProposalScreen> {
             Text('${prod.annual.round()} kWh/ano',
                 style: const TextStyle(fontSize: 10, color: T.ink45)),
             Text('$currency${money(fin.capex)}',
-                style: const TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w600)),
+                style:
+                    const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
             if (variant.includeBattery)
               const Text('con bateria',
                   style: TextStyle(fontSize: 10, color: T.volt)),

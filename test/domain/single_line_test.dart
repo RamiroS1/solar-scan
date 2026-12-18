@@ -156,7 +156,7 @@ void main() {
   test('el recibo no se convierte en una demanda inventada', () {
     final diagram = SingleLineDiagram.of(_project());
 
-    expect(diagram.loads.lines.join(' '), contains('4200 kWh/ano'));
+    expect(diagram.loads.lines.join(' '), contains('4200 kWh/año'));
     expect(diagram.loads.lines.join(' '), contains('Sin cuadro de cargas'));
     expect(diagram.loads.lines.join(' '), isNot(contains('Demanda')));
     expect(diagram.loads.lines.join(' '), isNot(contains('instalados')));

@@ -123,7 +123,7 @@ Aceptación: 5 bombillos de 10 W por 5 h y una nevera de 150 W por 8 h dan 1.450
 | Metros locales | Radio ecuatorial WGS84, 6.378.137 m. Origen: latitud y longitud del proyecto. x al este, y al norte |
 | Calibración | Un lado conocido escala toda la figura. El vértice inicial de ese lado queda fijo |
 | Sombras | Haz directo, plano horizontal, paso 0,5 m. Ver R3. La altura del obstáculo la escribe el instalador; el defecto al dibujarlo es 1 m |
-| Geocodificación | Nominatim detrás del backend, limitado a Colombia |
+| Geocodificación | Nominatim detrás del backend, limitado a Colombia. Si Nominatim responde error (403 desde las Edge Functions) o sin resultados, Photon (komoot) con la caja de Colombia. Las dos fuentes son OpenStreetMap y no resuelven bien la placa colombiana (`Calle 80 # 70-10`): el pin en el mapa es el ajuste final |
 | Backend | Supabase: Postgres, Auth y Edge Functions, en `supabase/` |
 | Plataformas | Android y web |
 | Sistema | Solo conectado a red |

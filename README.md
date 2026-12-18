@@ -78,6 +78,20 @@ pantalla completa, sin barra del navegador.
    ejecución del workflow: `https://TU_USUARIO.github.io/solarscan/`
 4. Abre esa URL en **Safari** → botón Compartir → **Añadir a pantalla de inicio**.
 
+**Antes del primer despliegue** crea estos secrets en el repositorio
+(**Settings → Secrets and variables → Actions → New repository secret**).
+Las llaves se compilan dentro de la app; si faltan, el workflow falla en vez de
+publicar una app sin conexión al backend:
+
+| Secret | Valor | Obligatorio |
+|---|---|---|
+| `SUPABASE_URL` | `https://unvcomcxmnwvwtqgaxcs.supabase.co` | Sí |
+| `SUPABASE_ANON_KEY` | anon key (Project Settings → API). No la service role | Sí |
+| `SATELLITE_TILE_URL` | URL de teselas, ver `supabase/README.md` | No |
+| `SATELLITE_TILE_TOKEN` | token de teselas | No |
+
+Los workflows `Deploy Web` y `Build APK` los pasan con `--dart-define`.
+
 **Los dos fallos que arruinan este paso:**
 
 1. Si tu repositorio **no se llama `solarscan`**, edita el `--base-href` de

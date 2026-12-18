@@ -17,6 +17,38 @@ import 'services.dart';
 
 const _months = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
+/// Texto que la fuente base del PDF puede dibujar.
+String pdfSafeText(String text) {
+  const map = {
+    '\u2014': '-',
+    '\u2013': '-',
+    '\u2012': '-',
+    '\u2212': '-',
+    '\u201c': '"',
+    '\u201d': '"',
+    '\u201e': '"',
+    '\u2018': "'",
+    '\u2019': "'",
+    '\u201a': "'",
+    '\u2026': '...',
+    '\u2022': '-',
+    '\u00a0': ' ',
+  };
+  final out = StringBuffer();
+  for (final rune in text.runes) {
+    final char = String.fromCharCode(rune);
+    final mapped = map[char];
+    if (mapped != null) {
+      out.write(mapped);
+    } else if (rune <= 0xff) {
+      out.write(char);
+    } else {
+      out.write('?');
+    }
+  }
+  return out.toString();
+}
+
 Future<Uint8List> buildProposalPdf({
   required Project project,
   required ProductionResult production,
@@ -74,7 +106,7 @@ Future<Uint8List> buildProposalPdf({
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            pw.Text(companyName,
+            pw.Text(pdfSafeText(companyName),
                 style: pw.TextStyle(
                     fontSize: 15,
                     fontWeight: pw.FontWeight.bold,
@@ -88,7 +120,8 @@ Future<Uint8List> buildProposalPdf({
       footer: (ctx) => pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text('$companyName  ·  $companyContact',
+          pw.Text(
+              '${pdfSafeText(companyName)}  ·  ${pdfSafeText(companyContact)}',
               style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
           pw.Text('${ctx.pageNumber}/${ctx.pagesCount}',
               style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
@@ -98,76 +131,82 @@ Future<Uint8List> buildProposalPdf({
         pw.Text('Propuesta de sistema fotovoltaico',
             style: pw.TextStyle(fontSize: 21, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
-        pw.Text('${project.customer}   ·   ${project.address}',
+        pw.Text(
+            '${pdfSafeText(project.customer)}   ·   ${pdfSafeText(project.address)}',
             style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700)),
         if (project.phone.isNotEmpty)
-          pw.Text('Tel: ${project.phone}',
+          pw.Text('Tel: ${pdfSafeText(project.phone)}',
               style:
                   const pw.TextStyle(fontSize: 10, color: PdfColors.grey600)),
         pw.SizedBox(height: 18),
         pw.Row(children: [
           _kpi('kWp STC', '${project.kwp.toStringAsFixed(2)} kWp', accent),
           _kpi('kW AC', '${inv.acKwForDisplay.toStringAsFixed(1)} kW', accent),
-          _kpi('kWh/ano', '${production.annual.round()}', accent),
+          _kpi('kWh/año', '${production.annual.round()}', accent),
           _kpi(
               'Retorno',
               financial.payback >= 0
-                  ? '${financial.payback.toStringAsFixed(1)} anos'
+                  ? '${financial.payback.toStringAsFixed(1)} años'
                   : 'n/d',
               accent),
         ]),
         pw.SizedBox(height: 20),
-        _title('Que incluye tu sistema', primary),
+        _title('¿Qué incluye tu sistema?', primary),
         _table(bom
             .map((b) => [
                   b.category,
                   b.included
-                      ? '${b.description} (${b.quantity})'
-                      : b.description,
+                      ? '${pdfSafeText(b.description)} (${b.quantity})'
+                      : pdfSafeText(b.description),
                 ])
             .toList()),
         pw.SizedBox(height: 18),
-        _title('Resumen tecnico', primary),
+        _title('Resumen técnico', primary),
         _table([
-          ['Modulo', '${project.module.name} (${project.module.verification})'],
-          ['Potencia por modulo', '${project.module.wp.round()} Wp'],
-          ['Cantidad de modulos', '${project.panels.length}'],
+          [
+            'Módulo',
+            '${pdfSafeText(project.module.name)} (${project.module.verification})'
+          ],
+          ['Potencia por módulo', '${project.module.wp.round()} Wp'],
+          ['Cantidad de módulos', '${project.panels.length}'],
           ['Potencia instalada (kWp)', '${project.kwp.toStringAsFixed(2)} kWp'],
           ['Red', project.gridType?.label ?? 'sin definir'],
           [
             'Inversor propuesto',
-            '${inv.name} (${inv.acKw.toStringAsFixed(1)} kW AC)',
+            '${pdfSafeText(inv.name)} (${inv.acKw.toStringAsFixed(1)} kW AC)',
           ],
           if (project.system.includeBattery)
             [
-              'Bateria',
+              'Batería',
               project.system.battery?.name ?? 'Incluida',
             ],
           ['Superficies medidas', '${project.facets.length}'],
-          ['Area de techo', '${totalArea.toStringAsFixed(1)} m2'],
-          ['Area ocupada por modulos', '${usedArea.toStringAsFixed(1)} m2'],
+          ['Área de techo', '${totalArea.toStringAsFixed(1)} m²'],
+          ['Área ocupada por módulos', '${usedArea.toStringAsFixed(1)} m²'],
           if (project.targetAreaM2 != null)
-            ['Area objetivo', '${project.targetAreaM2!.toStringAsFixed(0)} m2'],
+            ['Área objetivo', '${project.targetAreaM2!.toStringAsFixed(0)} m²'],
           [
-            'Rendimiento especifico',
-            '${production.specificYield.round()} kWh/kWp/ano'
+            'Rendimiento específico',
+            '${production.specificYield.round()} kWh/kWp/año'
           ],
           [
-            'Distribucion',
-            '${project.panels.length} modulos sobre ${usedArea.toStringAsFixed(1)} m2',
+            'Distribución',
+            '${project.panels.length} módulos sobre ${usedArea.toStringAsFixed(1)} m²',
           ],
         ]),
         pw.SizedBox(height: 18),
-        _title('Desglose de inversion', primary),
+        _title('Desglose de inversión', primary),
         _table([
           ...breakdown.lines.map((l) => [
-                l.detail != null ? '${l.label} (${l.detail})' : l.label,
+                l.detail != null
+                    ? pdfSafeText('${l.label} (${l.detail})')
+                    : pdfSafeText(l.label),
                 '$cur${money(l.amount)}',
               ]),
           ['Total', '$cur${money(breakdown.total)}'],
         ]),
         pw.SizedBox(height: 18),
-        _title('Supuestos del calculo', primary),
+        _title('Supuestos del cálculo', primary),
         _table(assumptions.map((a) {
           final parts = a.split(': ');
           return parts.length > 1
@@ -181,17 +220,17 @@ Future<Uint8List> buildProposalPdf({
           _table([
             for (final item in project.loads)
               [
-                item.name,
+                pdfSafeText(item.name),
                 '${item.quantity} x ${item.watts.round()} W, '
                     '${item.hoursPerDay.toStringAsFixed(1)} h, '
                     '${item.daysPerWeek.toStringAsFixed(0)} d/sem',
               ],
             [
-              'Energia diaria',
+              'Energía diaria',
               '${LoadSizing.dailyWh(project.loads).round()} Wh',
             ],
             [
-              'Energia mensual',
+              'Energía mensual',
               '${LoadSizing.monthlyKwh(project.loads).toStringAsFixed(1)} kWh',
             ],
             [
@@ -199,18 +238,18 @@ Future<Uint8List> buildProposalPdf({
               '${LoadSizing.installedKw(project.loads).toStringAsFixed(2)} kW',
             ],
             [
-              'Demanda maxima',
+              'Demanda máxima',
               '${LoadSizing.demandKw(project.loads, simultaneity: project.simultaneity).toStringAsFixed(2)} kW',
             ],
           ]),
           pw.Text(
             'Simultaneidad ${project.simultaneity.toStringAsFixed(2)}. '
-            'Las potencias marcadas sin verificar las escribio el proyecto.',
+            'Las potencias marcadas sin verificar las escribió el proyecto.',
             style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
           ),
         ],
         pw.SizedBox(height: 18),
-        _title('Produccion estimada por mes', primary),
+        _title('Producción estimada por mes', primary),
         _bars(production.monthly, primary),
         pw.SizedBox(height: 6),
         if (project.annualConsumptionKwh > 0)
@@ -221,9 +260,9 @@ Future<Uint8List> buildProposalPdf({
             style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
           ),
         pw.SizedBox(height: 18),
-        _title('Analisis economico', primary),
+        _title('Análisis económico', primary),
         _table([
-          ['Inversion total', '$cur${money(financial.capex)}'],
+          ['Inversión total', '$cur${money(financial.capex)}'],
           [
             'Tarifa considerada',
             '$cur${project.finance.tariffPerKwh.toStringAsFixed(2)} / kWh'
@@ -232,15 +271,15 @@ Future<Uint8List> buildProposalPdf({
             'Alza tarifaria anual',
             '${(project.finance.escalation * 100).toStringAsFixed(1)} %'
           ],
-          ['Ahorro primer ano', '$cur${money(financial.firstYear)}'],
+          ['Ahorro primer año', '$cur${money(financial.firstYear)}'],
           [
-            'Retorno de inversion',
+            'Retorno de inversión',
             financial.payback >= 0
-                ? '${financial.payback.toStringAsFixed(1)} anos'
+                ? '${financial.payback.toStringAsFixed(1)} años'
                 : 'No retorna en el horizonte'
           ],
           [
-            'Ahorro a ${project.finance.horizonYears} anos',
+            'Ahorro a ${project.finance.horizonYears} años',
             '$cur${money(financial.cumulative)}'
           ],
           ['VPN', '$cur${money(financial.npv)}'],
@@ -259,10 +298,10 @@ Future<Uint8List> buildProposalPdf({
         ),
         pw.SizedBox(height: 20),
         pw.Text(
-          'kWp = potencia del hardware. kWh/ano = produccion estimada segun '
-          'irradiancia regional. Estimacion basada en condiciones declaradas; '
-          'la produccion real puede variar por clima, sombreado y habitos. '
-          'La tasa del credito la declara el instalador; no es una cifra de mercado.',
+          'kWp = potencia del hardware. kWh/año = producción estimada según '
+          'irradiancia regional. Estimación basada en condiciones declaradas; '
+          'la produccion real puede variar por clima, sombreado y hábitos. '
+          'La tasa del crédito la declara el instalador; no es una cifra de mercado.',
           style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
         ),
       ],
@@ -311,8 +350,7 @@ pw.Page _signaturePage({
   required ProposalSignature signature,
 }) {
   final when = signature.signedAt.toUtc();
-  final stamp =
-      '${when.year.toString().padLeft(4, '0')}-'
+  final stamp = '${when.year.toString().padLeft(4, '0')}-'
       '${when.month.toString().padLeft(2, '0')}-'
       '${when.day.toString().padLeft(2, '0')} '
       '${when.hour.toString().padLeft(2, '0')}:'
@@ -323,11 +361,11 @@ pw.Page _signaturePage({
     build: (context) => pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Text('Aceptacion del cliente',
+        pw.Text('Aceptación del cliente',
             style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 2),
         pw.Text(
-          '$companyName - ${project.customer} - ${project.address}',
+          '${pdfSafeText(companyName)} - ${pdfSafeText(project.customer)} - ${pdfSafeText(project.address)}',
           style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
         ),
         pw.SizedBox(height: 16),
@@ -337,7 +375,7 @@ pw.Page _signaturePage({
                 fontWeight: pw.FontWeight.bold,
                 color: PdfColors.green800)),
         pw.SizedBox(height: 8),
-        pw.Text('Firmado por: ${signature.signerName}',
+        pw.Text('Firmado por: ${pdfSafeText(signature.signerName)}',
             style: const pw.TextStyle(fontSize: 11)),
         pw.Text('Fecha: $stamp', style: const pw.TextStyle(fontSize: 11)),
         pw.SizedBox(height: 16),
@@ -352,7 +390,7 @@ pw.Page _signaturePage({
         ),
         pw.Spacer(),
         pw.Text(
-          'Firma electronica capturada en el link publico de la propuesta.',
+          'Firma electrónica capturada en el link publico de la propuesta.',
           style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
         ),
       ],
@@ -374,7 +412,7 @@ List<pw.Widget> _loanPdfBlocks({
   if (loan == null) return const [];
   return [
     pw.SizedBox(height: 18),
-    _title('Contado vs credito', primary),
+    _title('Contado vs crédito', primary),
     _table([
       ['Contado (una sola cuota)', '$currency${money(capex)}'],
       ['Cuota mensual', '$currency${money(loan.monthlyPayment)}'],
@@ -404,11 +442,11 @@ pw.Page _roofPlanPage({
     build: (context) => pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Text('Plano de modulos',
+        pw.Text('Plano de módulos',
             style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 2),
         pw.Text(
-          '$companyName - ${project.customer} - ${project.address}',
+          '${pdfSafeText(companyName)} - ${pdfSafeText(project.customer)} - ${pdfSafeText(project.address)}',
           style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
         ),
         pw.SizedBox(height: 12),
@@ -416,9 +454,9 @@ pw.Page _roofPlanPage({
           pw.Text(sheet.legend.single, style: const pw.TextStyle(fontSize: 10))
         else ...[
           pw.Text(
-            '${facet.name}: ${facet.moduleCount} modulos, '
-            '${facet.moduleAreaM2.toStringAsFixed(2)} m2 de modulo, '
-            '${facet.facetAreaM2.toStringAsFixed(2)} m2 medidos',
+            '${pdfSafeText(facet.name)}: ${facet.moduleCount} módulos, '
+            '${facet.moduleAreaM2.toStringAsFixed(2)} m² de módulo, '
+            '${facet.facetAreaM2.toStringAsFixed(2)} m² medidos',
             style: const pw.TextStyle(fontSize: 9),
           ),
           pw.SizedBox(height: 6),
@@ -515,7 +553,7 @@ pw.Page _unifilarPage({
             style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 2),
         pw.Text(
-          '$companyName - ${project.customer} - ${project.address}',
+          '${pdfSafeText(companyName)} - ${pdfSafeText(project.customer)} - ${pdfSafeText(project.address)}',
           style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
         ),
         pw.SizedBox(height: 12),
@@ -542,7 +580,7 @@ pw.Page _unifilarPage({
         pw.Text('Profesional responsable: ____________________',
             style: const pw.TextStyle(fontSize: 9)),
         pw.SizedBox(height: 6),
-        pw.Text('Matricula: ____________________',
+        pw.Text('Matrícula: ____________________',
             style: const pw.TextStyle(fontSize: 9)),
       ],
     ),
@@ -567,11 +605,11 @@ pw.Widget _unifilarNode(SingleLineNode node) {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Text(
-              '${node.title} - ${node.statusLabel}',
+              '${pdfSafeText(node.title)} - ${pdfSafeText(node.statusLabel)}',
               style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
             ),
             ...node.lines.map(
-              (line) => pw.Text(line,
+              (line) => pw.Text(pdfSafeText(line),
                   style: const pw.TextStyle(
                       fontSize: 8, color: PdfColors.grey800)),
             ),
@@ -679,13 +717,13 @@ pw.Widget _table(List<List<String>> rows) => pw.Table(
           .map((r) => pw.TableRow(children: [
                 pw.Padding(
                   padding: const pw.EdgeInsets.symmetric(vertical: 5),
-                  child: pw.Text(r[0],
+                  child: pw.Text(pdfSafeText(r[0]),
                       style: const pw.TextStyle(
                           fontSize: 9.5, color: PdfColors.grey800)),
                 ),
                 pw.Padding(
                   padding: const pw.EdgeInsets.symmetric(vertical: 5),
-                  child: pw.Text(r[1],
+                  child: pw.Text(pdfSafeText(r[1]),
                       style: pw.TextStyle(
                           fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
                 ),

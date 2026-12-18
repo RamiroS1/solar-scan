@@ -20,7 +20,7 @@ flutter run \
 
 `LA_LLAVE_PUBLICA` es la anon key del dashboard, en Project Settings → API. No es la service role.
 
-Nominatim responde 403 desde las Edge Functions: la política de OSM niega el uso del servidor público desde un hosting. La función devuelve ese texto. Coordenadas y el pin siguen pidiendo irradiancia a PVGIS.
+Nominatim responde 403 desde las Edge Functions: la política de OSM niega el uso del servidor público desde un hosting. Por eso `geocode` pasa a Photon (komoot), también sobre OpenStreetMap y sin llave, cuando Nominatim falla o no encuentra la dirección; la respuesta dice qué fuente usó en `source`. Con la placa colombiana (`Calle 80 # 70-10`) las dos fuentes ubican la calle pero no el número, así que el instalador ajusta el pin en el mapa.
 
 ## Qué hay que ejecutar
 
@@ -89,5 +89,5 @@ En ese mismo punto NASA dio una temperatura de unos 19 °C y PVGIS, a 2555 m, un
 ## Pruebas de los parsers
 
 ```bash
-node --experimental-strip-types --test supabase/functions/_shared/parse.test.ts
+node --experimental-strip-types --test supabase/functions/_shared/parse.test.ts supabase/functions/_shared/geocode.test.ts
 ```
