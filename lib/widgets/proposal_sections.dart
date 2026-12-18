@@ -176,7 +176,7 @@ class CalculationAssumptionsSection extends StatelessWidget {
               )),
           const SizedBox(height: 6),
           const Text(
-            'kWp = potencia del hardware instalado. kWh/ano = produccion estimada en tu zona.',
+            'kWp = potencia del hardware instalado. kWh/año = producción estimada en tu zona.',
             style: TextStyle(fontSize: 10.5, color: T.ink45, height: 1.3),
           ),
         ],

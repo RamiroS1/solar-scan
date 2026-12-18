@@ -301,9 +301,12 @@ class KV extends StatelessWidget {
         border: Border(bottom: BorderSide(color: T.hair)),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(k, style: const TextStyle(fontSize: 12.5, color: T.ink45)),
+          Expanded(
+            child: Text(k,
+                style: const TextStyle(fontSize: 12.5, color: T.ink45)),
+          ),
+          const SizedBox(width: 12),
           Text(v,
               style: TextStyle(
                   fontFamily: T.mono,

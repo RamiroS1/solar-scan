@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:solarscan/core.dart';
+import 'package:solarscan/models.dart';
+import 'package:solarscan/painters.dart';
+import 'package:solarscan/screens/numbers.dart';
+import 'package:solarscan/widgets/dashboard_charts.dart';
+
+import 'support/dashboard_project.dart';
+
+Future<void> _mount(WidgetTester tester, Size size, Project project) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final state = AppState()..create(project);
+  await tester.pumpWidget(Store(
+    state: state,
+    child: MaterialApp(theme: T.theme(), home: const NumbersScreen()),
+  ));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('phone width renders the dashboard', (tester) async {
+    await _mount(tester, const Size(360, 800), dashboardProject());
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Números'), findsOneWidget);
+    expect(find.textContaining('kWh/año', findRichText: true), findsWidgets);
+    await tester.scrollUntilVisible(find.byKey(const Key('savings-card')), 300,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('Ahorro a 25 años'), findsOneWidget);
+    expect(find.byType(MonthlyBars), findsOneWidget);
+    expect(find.byType(FlowCurve), findsOneWidget);
+    expect(find.byType(CoverageRing), findsOneWidget);
+  });
+
+  testWidgets('no unaccented año is left on the screen', (tester) async {
+    await _mount(tester, const Size(360, 8000), dashboardProject());
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining(RegExp(r'\banos?\b'), findRichText: true),
+        findsNothing);
+  });
+
+  testWidgets('wide layout puts the hero beside the figures', (tester) async {
+    await _mount(tester, const Size(1200, 900), dashboardProject());
+
+    expect(tester.takeException(), isNull);
+    final hero = tester.getTopLeft(find.byKey(const Key('dashboard-hero')));
+    final energy = tester.getTopLeft(find.byKey(const Key('kpi-energy')));
+    expect(energy.dy, closeTo(hero.dy, 1));
+    expect(energy.dx, greaterThan(hero.dx));
+  });
+
+  testWidgets('loan adds the monthly payment to the savings card',
+      (tester) async {
+    final p = dashboardProject()..finance.loanTermMonths = 60;
+    await _mount(tester, const Size(360, 8000), p);
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('savings-card')),
+        matching: find.text('Cuota mensual'),
+      ),
+      findsOneWidget,
+    );
+  });
+}
