@@ -55,7 +55,7 @@ class SizingHints {
       specificYield: yieldKwh,
     );
     final area = suggestedSlopedAreaM2(kwp, p.module);
-    return 'Consumo ${p.annualConsumptionKwh.round()} kWh/ano → '
+    return 'Consumo ${p.annualConsumptionKwh.round()} kWh/año → '
         '~${kwp.toStringAsFixed(1)} kWp → ~${area.round()} m² de techo util';
   }
 }

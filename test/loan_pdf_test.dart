@@ -5,7 +5,7 @@ import 'package:solarscan/models.dart';
 import 'package:solarscan/proposal_pdf.dart';
 
 void main() {
-  test('el PDF compara contado y credito cuando hay plazo', () async {
+  test('el PDF compara contado y crédito cuando hay plazo', () async {
     final project = Project(id: 'p', customer: 'Casa', address: 'Chapinero');
     project.finance
       ..costPerWp = 3000
@@ -41,7 +41,7 @@ void main() {
     );
     final text = latin1.decode(bytes, allowInvalid: true);
     expect(text, contains('[(Contado)]'));
-    expect(text, contains('[(credito)]'));
+    expect(text, contains('[(crédito)]'));
     expect(text, contains('[(Cuota)]'));
     expect(text, contains('[(mensual)]'));
     expect(text, contains('[(60)]'));
