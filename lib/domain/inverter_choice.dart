@@ -55,6 +55,9 @@ InverterChoice chooseInverter({
     final fit = base.where((i) => i.gridTypes?.contains(grid) ?? false).toList();
     if (fit.isEmpty) {
       warnings.add('Ningún inversor del catálogo sirve para red ${grid.label}.');
+      // Un inversor sin confirmar podría servir; uno revisado ([]) no.
+      final unconfirmed = base.where((i) => i.gridTypes == null).toList();
+      if (unconfirmed.isNotEmpty) candidates = unconfirmed;
     } else {
       candidates = fit;
     }

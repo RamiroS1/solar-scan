@@ -124,9 +124,12 @@ snapshot)` en `lib/domain/inverter_choice.dart`, que devuelve
    verificar nunca entra solo en una cotización. Entre candidatos, el menor
    con AC ≥ 0,95 × kWp; si ninguno alcanza, el de mayor AC (no el último de
    la lista, que cambia al agregar equipos).
-3. Si no hay ningún candidato compatible: se usa la elección de hoy sobre
-   todo el catálogo (para no romper BOM, strings y unifilar) y se agrega el
-   aviso «Ningún inversor del catálogo sirve para red <etiqueta>».
+3. Si no hay ningún candidato compatible: se elige entre los inversores
+   base «sin confirmar» (`gridTypes == null`), que podrían servir; nunca uno
+   revisado que no sirve (`[]`), salvo que el catálogo base no tenga otros.
+   Se agrega el aviso «Ningún inversor del catálogo sirve para red
+   <etiqueta>». Siempre hay un inversor, para no romper BOM, strings y
+   unifilar.
 4. Un inversor con `gridTypes == null` nunca entra en automático cuando hay
    red definida; a mano se puede elegir, con el aviso «Red del inversor sin
    confirmar».

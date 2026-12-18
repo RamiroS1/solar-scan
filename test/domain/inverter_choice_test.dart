@@ -56,11 +56,19 @@ void main() {
     expect(c.warnings, isEmpty);
   });
 
-  test('none compatible keeps today pick and warns', () {
+  test('none compatible prefers unconfirmed over known unfit', () {
     final c = _choose(9, grid: GridType.mono120);
-    expect(c.inverter.id, 't10');
+    expect(c.inverter.id, 'u6');
     expect(c.warnings,
         ['Ningún inversor del catálogo sirve para red Monofásica 120 V.']);
+  });
+
+  test('all base known unfit still returns an inverter and warns', () {
+    final c = chooseInverter(
+        catalog: const [_t10], kwp: 9, grid: GridType.split120_240);
+    expect(c.inverter.id, 't10');
+    expect(c.warnings,
+        ['Ningún inversor del catálogo sirve para red Bifásica 120/240 V.']);
   });
 
   test('unconfirmed never auto', () {
