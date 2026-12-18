@@ -195,6 +195,7 @@ class _ProposalScreenState extends State<ProposalScreen> {
     final ready = missing.isEmpty;
     final breakdown = fin.breakdown ?? SystemQuote.buildBreakdown(quoted);
     final inv = SystemQuote.resolveInverter(quoted);
+    final inverterWarnings = SystemQuote.inverterChoice(quoted).warnings;
     final instant = InstantPowerSimulation.forKwp(quoted.kwp);
     final loan = LoanQuote.of(
       principal: fin.capex,
@@ -534,6 +535,13 @@ class _ProposalScreenState extends State<ProposalScreen> {
                       Text(
                         line,
                         style: const TextStyle(fontSize: 12, color: T.clay),
+                      ),
+                    for (final w in inverterWarnings)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(w,
+                            style: const TextStyle(
+                                fontSize: 12, color: T.clay)),
                       ),
                     const SizedBox(height: 8),
                     Row(children: [

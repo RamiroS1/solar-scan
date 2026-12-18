@@ -170,6 +170,7 @@ Future<Uint8List> buildProposalPdf({
           ['Potencia por módulo', '${project.module.wp.round()} Wp'],
           ['Cantidad de módulos', '${project.panels.length}'],
           ['Potencia instalada (kWp)', '${project.kwp.toStringAsFixed(2)} kWp'],
+          ['Red', project.gridType?.label ?? 'sin definir'],
           [
             'Inversor propuesto',
             '${pdfSafeText(inv.name)} (${inv.acKw.toStringAsFixed(1)} kW AC)',
