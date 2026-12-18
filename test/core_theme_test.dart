@@ -34,6 +34,13 @@ void main() {
     expect(r, greaterThanOrEqualTo(52 / 2));
   });
 
+  test('edge borders are visible on white cards', () {
+    final onPaper = Color.alphaBlend(T.edge, T.paper);
+    expect(
+        (T.paper.computeLuminance() - onPaper.computeLuminance()).abs(),
+        greaterThan(.02));
+  });
+
   testWidgets('readout uses tabular sans figures', (tester) async {
     await tester.pumpWidget(_host(const Readout('4.25', unit: 'kW')));
     final rich = tester.widget<RichText>(find.descendant(

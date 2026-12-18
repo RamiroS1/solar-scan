@@ -52,6 +52,22 @@ void main() {
     expect(energy.dx, greaterThan(hero.dx));
   });
 
+  for (final entry in <String, Project Function()>{
+    'without a solar site': () => dashboardProject(withSite: false),
+    'without panels': () => dashboardProject(panels: 0, consumption: 0),
+    'with money in the millions': () => dashboardProject()
+      ..finance.costPerWp = 999999
+      ..finance.tariffPerKwh = 99999
+      ..finance.loanTermMonths = 60,
+  }.entries) {
+    testWidgets('phone width holds up ${entry.key}', (tester) async {
+      await _mount(tester, const Size(360, 8000), entry.value());
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('NaN', findRichText: true), findsNothing);
+      expect(find.textContaining('Infinity', findRichText: true), findsNothing);
+    });
+  }
+
   testWidgets('loan adds the monthly payment to the savings card',
       (tester) async {
     final p = dashboardProject()..finance.loanTermMonths = 60;

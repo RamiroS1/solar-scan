@@ -25,7 +25,8 @@ class T {
   static const clay = Color(0xFFE4573D);
   static const go = Color(0xFF10855A);
 
-  static const edge = Color(0xEBFFFFFF);
+  /// Borde fino de controles sobre tarjetas blancas.
+  static const edge = Color(0x1F0C1B2E);
 
   static const gradient = LinearGradient(
     begin: Alignment.topLeft,

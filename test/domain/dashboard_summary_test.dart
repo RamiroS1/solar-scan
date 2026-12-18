@@ -56,6 +56,13 @@ void main() {
     }
   });
 
+  test('no investment gives no payback', () {
+    final p = dashboardProject()..finance.costPerWp = 0;
+    final s = DashboardSummary.of(p);
+    expect(s.capex, lessThanOrEqualTo(0));
+    expect(s.paybackYears, isNull);
+  });
+
   test('no panels stays finite', () {
     final s = DashboardSummary.of(dashboardProject(panels: 0));
     expect(s.kwp, 0);
