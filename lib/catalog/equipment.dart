@@ -1,5 +1,6 @@
 /// Catalogo de equipos: inversores y baterias.
 /// Punto unico para ampliar marcas/modelos sin tocar la UI.
+import '../domain/grid.dart';
 
 class Inverter {
   final String id;
@@ -22,6 +23,9 @@ class Inverter {
   final String? verifiedOn;
   final String verification;
   final int quantity;
+  /// Redes colombianas a las que se conecta según su ficha.
+  /// Null: sin confirmar. Vacía: revisada, no sirve en ninguna.
+  final List<GridType>? gridTypes;
 
   const Inverter({
     required this.id,
@@ -43,9 +47,12 @@ class Inverter {
     this.verifiedOn,
     this.verification = 'sin verificar',
     this.quantity = 1,
+    this.gridTypes,
   });
 
   String get name => '$brand $model';
+  /// Equipo que agregó el instalador. Nunca entra en la elección automática.
+  bool get isCustom => id.startsWith('custom-');
   bool get isVerified => verification == 'verificado';
   double get acKwForDisplay => acKwMax ?? acKw;
 
