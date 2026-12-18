@@ -1,17 +1,18 @@
 import '../catalog/equipment.dart';
 import '../models.dart';
+import 'inverter_choice.dart';
 
 /// Cotizacion del sistema: BOM, inversor y desglose de precios.
 class SystemQuote {
-  static Inverter resolveInverter(Project p) {
-    if (p.system.inverterId != null) {
-      return Inverter.catalog.firstWhere(
-        (i) => i.id == p.system.inverterId,
-        orElse: () => Inverter.selectForKwp(p.kwp),
+  static InverterChoice inverterChoice(Project p) => chooseInverter(
+        catalog: Inverter.catalog,
+        kwp: p.kwp,
+        grid: p.gridType,
+        pinnedId: p.system.inverterId,
+        snapshot: p.system.inverterSnapshot,
       );
-    }
-    return Inverter.selectForKwp(p.kwp);
-  }
+
+  static Inverter resolveInverter(Project p) => inverterChoice(p).inverter;
 
   static List<BomLineItem> buildBom(Project p) {
     final inv = resolveInverter(p);
