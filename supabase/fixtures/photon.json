@@ -1,0 +1,35 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "osm_type": "R",
+                "osm_id": 1423509,
+                "osm_key": "place",
+                "osm_value": "city",
+                "type": "city",
+                "name": "Valledupar",
+                "state": "Cesar",
+                "country": "Colombia",
+                "countrycode": "CO",
+                "extra": {
+                    "admin_level": "6"
+                },
+                "extent": [
+                    -73.83836,
+                    10.8676198,
+                    -73.0766077,
+                    9.818605
+                ]
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -73.2529512,
+                    10.4651733
+                ]
+            }
+        }
+    ]
+}
