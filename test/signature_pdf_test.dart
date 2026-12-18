@@ -31,7 +31,7 @@ void main() {
       compress: false,
     );
     final text = latin1.decode(bytes, allowInvalid: true);
-    expect(text, contains('[(Aceptacion)]'));
+    expect(text, contains('[(Aceptación)]'));
     expect(text, contains('[(APROBADO)]'));
     expect(text, contains('[(Ana)]'));
     expect(text, contains('[(Lopez)]'));

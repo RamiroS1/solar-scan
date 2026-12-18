@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../catalog/equipment.dart';
 import '../core.dart';
+import '../domain/grid.dart';
+import '../domain/inverter_choice.dart';
+import '../domain/system_quote.dart';
 import '../domain/locale_config.dart';
 import '../models.dart';
 import '../painters.dart';
@@ -139,7 +143,7 @@ class _NumbersScreenState extends State<NumbersScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Glass(child: _dcAcCard(p)),
+                    Glass(child: _dcAcCard(p, state.touch)),
                     const SizedBox(height: 10),
                     Glass(child: _stringsCard(p, state.touch)),
                     const SizedBox(height: 10),
@@ -467,7 +471,7 @@ class _NumbersScreenState extends State<NumbersScreen> {
         ]),
       );
 
-  Widget _dcAcCard(Project project) {
+  Widget _dcAcCard(Project project, VoidCallback onChanged) {
     final check = DcAc.of(project);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,9 +484,12 @@ class _NumbersScreenState extends State<NumbersScreen> {
               : '${check.ratio.toStringAsFixed(2)} · ${check.inverter} · ${check.acKw.toStringAsFixed(1)} kW AC',
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
         ),
+        const SizedBox(height: 8),
+        _inverterPicker(project, onChanged),
         const SizedBox(height: 4),
         Text(
-          'El inversor es el menor del catalogo con AC de al menos el 95 % del kWp. '
+          'En automatico, el inversor es el menor del catalogo, compatible con la red, '
+          'con AC de al menos el 95 % del kWp. '
           'Aviso si la relacion sale de ${project.dcAcMin.toStringAsFixed(2)} a ${project.dcAcMax.toStringAsFixed(2)}. '
           'Ese rango es del proyecto, no de una norma.',
           style: const TextStyle(fontSize: 11, color: T.ink70),
@@ -494,6 +501,97 @@ class _NumbersScreenState extends State<NumbersScreen> {
               'La relacion DC/AC quedo fuera del rango.',
               style: TextStyle(fontSize: 12, color: T.clay),
             ),
+          ),
+      ],
+    );
+  }
+
+  Widget _inverterPicker(Project project, VoidCallback onChanged) {
+    final choice = SystemQuote.inverterChoice(project);
+    final grid = project.gridType;
+    final base = Inverter.catalog.where((i) => !i.isCustom);
+    bool fits(Inverter i) => grid == null || (i.gridTypes?.contains(grid) ?? false);
+    // Un id por opción: DropdownButton falla con valores repetidos.
+    final byId = <String, Inverter>{
+      for (final i in [
+        ...base.where((i) => i.gridTypes != null && fits(i)),
+        ...Inverter.catalog.where((i) => i.isCustom && fits(i)),
+        ...Inverter.catalog.where((i) => i.gridTypes == null),
+      ])
+        i.id: i,
+    };
+    final options = byId.values.toList();
+    if (choice.pinned && !options.any((i) => i.id == choice.inverter.id)) {
+      options.add(choice.inverter);
+    }
+    String label(Inverter i) {
+      final text = '${i.name} · ${i.acKw.toStringAsFixed(1)} kW';
+      return i.gridTypes == null ? '$text · red sin confirmar' : text;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          const Expanded(child: Label('red del cliente')),
+          DropdownButton<GridType?>(
+            key: const Key('gridType'),
+            value: grid,
+            isDense: true,
+            underline: const SizedBox(),
+            items: [
+              const DropdownMenuItem<GridType?>(
+                  value: null,
+                  child: Text('Sin definir', style: TextStyle(fontSize: 13))),
+              for (final g in GridType.values)
+                DropdownMenuItem<GridType?>(
+                    value: g,
+                    child: Text(g.label, style: const TextStyle(fontSize: 13))),
+            ],
+            onChanged: (g) {
+              project.gridType = g;
+              onChanged();
+            },
+          ),
+        ]),
+        Row(children: [
+          const Expanded(child: Label('inversor')),
+          Flexible(
+            child: DropdownButton<String>(
+              key: const Key('inverterPick'),
+              value: choice.pinned ? choice.inverter.id : 'auto',
+              isDense: true,
+              isExpanded: true,
+              underline: const SizedBox(),
+              items: [
+                DropdownMenuItem(
+                    value: 'auto',
+                    child: Text(
+                        choice.pinned
+                            ? 'Automatico'
+                            : 'Automatico: ${choice.inverter.name}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13))),
+                for (final i in options)
+                  DropdownMenuItem(
+                      value: i.id,
+                      child: Text(label(i),
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13))),
+              ],
+              onChanged: (id) {
+                if (id == null) return;
+                pinInverter(project,
+                    id == 'auto' ? null : options.firstWhere((i) => i.id == id));
+                onChanged();
+              },
+            ),
+          ),
+        ]),
+        for (final w in choice.warnings)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(w, style: const TextStyle(fontSize: 12, color: T.clay)),
           ),
       ],
     );

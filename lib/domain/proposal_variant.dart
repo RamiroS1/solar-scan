@@ -96,6 +96,7 @@ class ProposalVariants {
         includeBattery: variant.includeBattery,
         batteryId: base.system.batteryId,
         inverterId: base.system.inverterId,
+        inverterSnapshot: base.system.inverterSnapshot,
         designMinC: base.system.designMinC,
         designMaxC: base.system.designMaxC,
         pricing: base.system.pricing,
@@ -103,6 +104,7 @@ class ProposalVariants {
       solarSite: base.solarSite,
       variants: base.variants,
       selectedVariantId: variant.id,
+      gridType: base.gridType,
       shareToken: base.shareToken,
     );
   }

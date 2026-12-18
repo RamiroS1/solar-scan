@@ -136,6 +136,7 @@
     },
     {
       "id": "huawei10",
+      "gridTypes": [],
       "brand": "Huawei",
       "model": "SUN2000-10KTL-M1",
       "acKw": 10,
@@ -175,6 +176,7 @@
     },
     {
       "id": "solaredge12",
+      "gridTypes": [],
       "brand": "SolarEdge",
       "model": "SE12.5K",
       "acKw": 12.5,
@@ -190,6 +192,7 @@
     },
     {
       "id": "solaredge20",
+      "gridTypes": [],
       "brand": "SolarEdge",
       "model": "SE20K",
       "acKw": 19.9,
