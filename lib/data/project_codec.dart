@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:ui';
 
+import '../catalog/catalog_codec.dart';
+import '../domain/grid.dart';
 import '../domain/solar_site.dart';
 import '../domain/system_losses.dart';
 import '../models.dart';
@@ -39,6 +41,7 @@ Map<String, dynamic> projectToMap(Project p) => {
       'variants': p.variants.map(_variantToMap).toList(),
       'selectedVariantId': p.selectedVariantId,
       'shareToken': p.shareToken,
+      if (p.gridType != null) 'gridType': p.gridType!.name,
     };
 
 Project projectFromMap(Map<String, dynamic> json) => Project(
@@ -90,6 +93,7 @@ Project projectFromMap(Map<String, dynamic> json) => Project(
       ],
       selectedVariantId: json['selectedVariantId'] as String?,
       shareToken: json['shareToken'] as String?,
+      gridType: GridType.fromName(json['gridType'] as String?),
     );
 
 Map<String, dynamic> _offset(Offset p) => {'x': p.dx, 'y': p.dy};
@@ -291,6 +295,8 @@ Map<String, dynamic> _systemToMap(SystemConfiguration system) => {
       'includeBattery': system.includeBattery,
       'batteryId': system.batteryId,
       'inverterId': system.inverterId,
+      if (system.inverterSnapshot != null)
+        'inverterSnapshot': inverterToJson(system.inverterSnapshot!),
       if (system.designMinC != null) 'designMinC': system.designMinC,
       if (system.designMaxC != null) 'designMaxC': system.designMaxC,
       'panelShare': system.pricing.panelShare,
@@ -307,6 +313,9 @@ SystemConfiguration _systemFromMap(Map<String, dynamic>? json) {
     includeBattery: json['includeBattery'] as bool? ?? false,
     batteryId: json['batteryId'] as String?,
     inverterId: json['inverterId'] as String?,
+    inverterSnapshot: json['inverterSnapshot'] is Map<String, dynamic>
+        ? inverterFromJson(json['inverterSnapshot'] as Map<String, dynamic>)
+        : null,
     designMinC: (json['designMinC'] as num?)?.toDouble(),
     designMaxC: (json['designMaxC'] as num?)?.toDouble(),
     pricing: PricingShares(

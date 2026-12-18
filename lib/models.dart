@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'catalog/equipment.dart';
+import 'domain/grid.dart';
 import 'domain/locale_config.dart';
 import 'domain/solar_site.dart';
 import 'domain/system_losses.dart';
@@ -308,6 +309,8 @@ class SystemConfiguration {
   bool includeBattery;
   String? batteryId;
   String? inverterId;
+  /// Copia del inversor fijado a mano. Manda sobre el catálogo.
+  Inverter? inverterSnapshot;
   /// Temperatura de diseño para Voc. Null: mínimo de la serie mensual de ambiente.
   double? designMinC;
   /// Temperatura de diseño para Vmp e Isc. Null: máximo de la serie mensual de ambiente.
@@ -318,6 +321,7 @@ class SystemConfiguration {
     this.includeBattery = false,
     this.batteryId,
     this.inverterId,
+    this.inverterSnapshot,
     this.designMinC,
     this.designMaxC,
     this.pricing = const PricingShares(),
@@ -373,6 +377,8 @@ class Project {
   String? selectedVariantId;
   /// Token del link publico mas reciente. Sirve para leer la firma del cliente.
   String? shareToken;
+  /// Red del cliente. Null = sin definir.
+  GridType? gridType;
 
   Project({
     required this.id,
@@ -403,6 +409,7 @@ class Project {
     List<ProposalVariant>? variants,
     this.selectedVariantId,
     this.shareToken,
+    this.gridType,
   })  : facets = facets ?? [],
         panels = panels ?? [],
         loads = loads ?? [],
