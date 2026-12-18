@@ -28,7 +28,28 @@ jobs:
           git checkout -- lib pubspec.yaml
 
       - run: flutter pub get
-      - run: flutter build apk --release
+      - name: Check Supabase secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Faltan los secrets SUPABASE_URL y/o SUPABASE_ANON_KEY (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Build APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SATELLITE_TILE_URL: ${{ secrets.SATELLITE_TILE_URL }}
+          SATELLITE_TILE_TOKEN: ${{ secrets.SATELLITE_TILE_TOKEN }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=SATELLITE_TILE_URL="$SATELLITE_TILE_URL" \
+            --dart-define=SATELLITE_TILE_TOKEN="$SATELLITE_TILE_TOKEN"
 
       - uses: actions/upload-artifact@v4
         with:
