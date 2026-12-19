@@ -1,10 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 
 import '../domain/climate_client.dart';
+import 'device_files.dart';
 
 Future<ClimateResponse> httpClimateGet(
   Uri uri, {
@@ -14,12 +13,14 @@ Future<ClimateResponse> httpClimateGet(
   return ClimateResponse(response.statusCode, response.body);
 }
 
-/// La serie queda en disco para cuando el teléfono no tiene red.
+/// La serie queda en el teléfono para cuando no hay red. En web, en memoria.
 class FileClimateCacheStore {
+  static const _name = 'irradiance_cache.json';
+
   Future<void> load(ClimateCache cache) async {
-    final file = await _file();
-    if (!await file.exists()) return;
-    final decoded = jsonDecode(await file.readAsString());
+    final text = await readDeviceFile(_name);
+    if (text == null) return;
+    final decoded = jsonDecode(text);
     if (decoded is Map<String, dynamic>) {
       cache.restore(decoded);
     } else if (decoded is Map) {
@@ -27,13 +28,6 @@ class FileClimateCacheStore {
     }
   }
 
-  Future<void> save(ClimateCache cache) async {
-    final file = await _file();
-    await file.writeAsString(jsonEncode(cache.toJson()));
-  }
-
-  Future<File> _file() async {
-    final dir = await getApplicationSupportDirectory();
-    return File('${dir.path}/irradiance_cache.json');
-  }
+  Future<void> save(ClimateCache cache) =>
+      writeDeviceFile(_name, jsonEncode(cache.toJson()));
 }
