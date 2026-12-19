@@ -12,13 +12,15 @@ import '../services.dart';
 import '../domain/catalog_validation.dart';
 import '../domain/dashboard_summary.dart';
 import '../domain/dc_ac.dart';
-import '../scene3d/scene_model.dart';
-import '../scene3d/scene_view.dart';
+import '../domain/home_board.dart';
 import '../widgets/dashboard_charts.dart';
 import '../widgets/loss_editor.dart';
+import '../widgets/project_hero.dart';
 import '../widgets/proposal_sections.dart';
 import '../widgets/solar_profile_form.dart';
+import '../widgets/pill_nav.dart';
 import 'proposal.dart';
+import 'shell_scope.dart';
 
 class NumbersScreen extends StatefulWidget {
   const NumbersScreen({super.key});
@@ -222,8 +224,12 @@ class _NumbersScreenState extends State<NumbersScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
                 child: Primary(
                   label: 'Armar propuesta',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const ProposalScreen())),
+                  onTap: () {
+                    final shell = ShellScope.maybeOf(context);
+                    if (shell != null) return shell.go(ShellTab.proposal);
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const ProposalScreen()));
+                  },
                 ),
               ),
             ],
@@ -259,61 +265,10 @@ class _NumbersScreenState extends State<NumbersScreen> {
     ]);
   }
 
-  Widget _hero(Project p, DashboardSummary s) {
-    final archetype = Archetype
-        .values[p.archetypeIndex.clamp(0, Archetype.values.length - 1)];
-    return Glass(
-      key: const Key('dashboard-hero'),
-      padding: const EdgeInsets.all(8),
-      child: AspectRatio(
-        aspectRatio: 1.3,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: Stack(children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFFFDFBF6), Color(0xFFEDE7D9)],
-                  ),
-                ),
-                child: SceneView(
-                  archetype: archetype,
-                  panels: s.panels.clamp(0, archetype.maxPanels),
-                  interactive: false,
-                ),
-              ),
-            ),
-            Positioned(
-              left: 10,
-              right: 10,
-              bottom: 10,
-              child: Wrap(spacing: 6, runSpacing: 6, children: [
-                _pill('${s.kwp.toStringAsFixed(2)} kWp'),
-                _pill('${s.acKw.toStringAsFixed(1)} kW AC'),
-                _pill('${s.panels} paneles'),
-              ]),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _pill(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: T.paper.withValues(alpha: .94),
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: T.hair),
-        ),
-        child: Text(text,
-            style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                fontFeatures: [FontFeature.tabularFigures()])),
+  Widget _hero(Project p, DashboardSummary s) => ProjectHero(
+        key: const Key('dashboard-hero'),
+        project: p,
+        labels: HomeBoard.heroLabels(s).take(3).toList(),
       );
 
   Widget _tile(Key key, String label, List<Widget> body) => Glass(

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../account_scope.dart';
 import '../core.dart';
 import '../domain/load_sizing.dart';
 import '../domain/locale_config.dart';
@@ -10,8 +9,8 @@ import '../models.dart';
 import '../painters.dart';
 import '../widgets/load_table.dart';
 import '../widgets/solar_profile_form.dart';
-import 'account.dart';
 import 'capture.dart';
+import 'shell.dart';
 
 // ---------------------------------------------------------------------------
 // Apertura
@@ -30,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen> {
     Future.delayed(const Duration(milliseconds: 1400), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const ProjectsScreen()));
+          MaterialPageRoute(builder: (_) => const HomeShell()));
     });
   }
 
@@ -98,145 +97,15 @@ class _LogoPainter extends CustomPainter {
 // Cartera
 // ---------------------------------------------------------------------------
 
-class ProjectsScreen extends StatelessWidget {
-  const ProjectsScreen({super.key});
-
-  Color _statusColor(ProjectStatus s) => switch (s) {
-        ProjectStatus.draft => T.ink25,
-        ProjectStatus.sent => T.sun,
-        ProjectStatus.approved => T.go,
-        ProjectStatus.installed => T.volt,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final state = Store.of(context);
-    return Ambient(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const H1('Proyectos'),
-                        const SizedBox(height: 2),
-                        Text('${state.projects.length} activos',
-                            style:
-                                const TextStyle(fontSize: 12, color: T.ink45)),
-                      ],
-                    ),
-                    GestureDetector(
-                      onTap: AccountScope.maybeOf(context) == null
-                          ? null
-                          : () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const AccountScreen(),
-                                ),
-                              ),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                            gradient: T.gradient, shape: BoxShape.circle),
-                        child: const Text(
-                          'C',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-                  itemCount: state.projects.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, i) {
-                    final p = state.projects[i];
-                    return Glass(
-                      onTap: () {
-                        state.current = p;
-                        Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const CaptureScreen()));
-                      },
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(p.customer,
-                                    style: const TextStyle(
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -.3)),
-                              ),
-                              Text(p.statusLabel,
-                                  style: TextStyle(
-                                      fontFamily: T.mono,
-                                      fontSize: 9,
-                                      color: _statusColor(p.status))),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(p.address.isEmpty ? 'Sin direccion' : p.address,
-                              style: const TextStyle(
-                                  fontSize: 12, color: T.ink45)),
-                          const SizedBox(height: 9),
-                          Text(
-                            p.facets.isEmpty
-                                ? 'Sin medir'
-                                : '${p.facets.length} agua(s) · ${p.panels.length} paneles · ${p.kwp.toStringAsFixed(2)} kWp',
-                            style: const TextStyle(
-                                fontFamily: T.mono,
-                                fontSize: 11,
-                                color: T.ink70),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                child: Primary(
-                  label: '+  Nuevo proyecto',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const NewProjectScreen())),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Alta de proyecto
 // ---------------------------------------------------------------------------
 
 class NewProjectScreen extends StatefulWidget {
-  const NewProjectScreen({super.key});
+  /// Dentro de la pantalla base: se cierra el alta y se llama esto en lugar
+  /// de abrir Captura encima.
+  final VoidCallback? onCreated;
+  const NewProjectScreen({super.key, this.onCreated});
   @override
   State<NewProjectScreen> createState() => _NewProjectScreenState();
 }
@@ -469,6 +338,12 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                     p.targetAreaM2 =
                         SizingHints.suggestedAreaForProject(p).roundToDouble();
                     state.create(p);
+                    final created = widget.onCreated;
+                    if (created != null) {
+                      Navigator.of(context).pop();
+                      created();
+                      return;
+                    }
                     Navigator.of(context).pushReplacement(MaterialPageRoute(
                         builder: (_) => const CaptureScreen()));
                   },

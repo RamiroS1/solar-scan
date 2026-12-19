@@ -47,6 +47,12 @@ class AppState extends ChangeNotifier {
     database?.upsertProject(p);
   }
 
+  /// Cambia el proyecto que se ve en todas las pestañas.
+  void select(Project p) {
+    current = p;
+    notifyListeners();
+  }
+
   void touch() {
     notifyListeners();
     final project = current;
