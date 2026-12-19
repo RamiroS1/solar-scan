@@ -9,7 +9,10 @@ import '../painters.dart';
 import '../domain/area_capture.dart';
 import '../services.dart';
 import '../widgets/proposal_sections.dart';
+import '../widgets/pill_nav.dart';
+import 'capture.dart';
 import 'numbers.dart';
+import 'shell_scope.dart';
 
 class DesignScreen extends StatefulWidget {
   const DesignScreen({super.key});
@@ -80,6 +83,7 @@ class _DesignScreenState extends State<DesignScreen> {
       (sum, item) => sum + Geo.usableArea(item),
     );
     final used = p.panels.length * p.module.areaM2;
+    final shell = ShellScope.maybeOf(context);
 
     return Ambient(
       child: Scaffold(
@@ -163,7 +167,11 @@ class _DesignScreenState extends State<DesignScreen> {
                 ]),
               ),
               const SizedBox(height: 10),
-              Padding(
+              // Con la barra de pestañas arriba, a 360 px el panel no cabe
+              // entero: se desplaza y el lienzo conserva su mitad.
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Padding(
                 padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
                 child: Glass(
                   child: Column(
@@ -292,15 +300,29 @@ class _DesignScreenState extends State<DesignScreen> {
                         ),
                       ],
                       const SizedBox(height: 12),
+                      if (shell != null) ...[
+                        Ghost(
+                          label: 'Volver a medir',
+                          onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                  builder: (_) => const CaptureScreen())),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       Primary(
                         label: 'Ver produccion',
                         onTap: p.panels.isEmpty
                             ? null
-                            : () => Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => const NumbersScreen())),
+                            : shell != null
+                                ? () => shell.go(ShellTab.numbers)
+                                : () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                        builder: (_) => const NumbersScreen())),
                       ),
                     ],
                   ),
+                ),
+              ),
                 ),
               ),
             ],
