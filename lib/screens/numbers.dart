@@ -12,6 +12,7 @@ import '../services.dart';
 import '../domain/catalog_validation.dart';
 import '../domain/dashboard_summary.dart';
 import '../domain/dc_ac.dart';
+import '../domain/proposal_readiness.dart';
 import '../scene3d/scene_model.dart';
 import '../scene3d/scene_view.dart';
 import '../widgets/dashboard_charts.dart';
@@ -234,30 +235,69 @@ class _NumbersScreenState extends State<NumbersScreen> {
   }
 
 
+  /// Sin producción o sin precio, las cifras saldrían en cero: se muestra lo
+  /// que falta (la misma regla que bloquea la propuesta) en su lugar.
   Widget _dashboard(Project p, DashboardSummary s, String cur,
       {required bool wide}) {
     const gap = SizedBox(width: 12, height: 12);
+    final missing = ProposalReadiness.missing(p, annualKwh: s.annualKwh);
+    final hasYield = s.annualKwh > 0;
+    final priced = p.finance.tariffPerKwh > 0 && p.finance.costPerWp > 0;
     final hero = _hero(p, s);
-    final kpis = _kpis(p, s);
-    final monthly = _monthlyCard(s);
-    final savings = _savingsCard(s, cur);
+    final side = hasYield
+        ? Column(children: [
+            _kpis(p, s, priced: priced),
+            if (missing.isNotEmpty) ...[gap, _missingCard(missing)],
+          ])
+        : _missingCard(missing);
+    final monthly = hasYield ? _monthlyCard(s) : null;
+    final savings = priced && hasYield ? _savingsCard(s, cur) : null;
     if (!wide) {
-      return Column(children: [hero, gap, kpis, gap, monthly, gap, savings]);
+      return Column(children: [
+        hero,
+        gap,
+        side,
+        if (monthly != null) ...[gap, monthly],
+        if (savings != null) ...[gap, savings],
+      ]);
     }
     return Column(children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(flex: 5, child: hero),
         gap,
-        Expanded(flex: 6, child: kpis),
+        Expanded(flex: 6, child: side),
       ]),
-      gap,
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(flex: 6, child: monthly),
+      if (monthly != null) ...[
         gap,
-        Expanded(flex: 5, child: savings),
-      ]),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(flex: 6, child: monthly),
+          if (savings != null) ...[gap, Expanded(flex: 5, child: savings)],
+        ]),
+      ],
     ]);
   }
+
+  Widget _missingCard(List<String> items) => Glass(
+        key: const Key('numbers-missing'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Faltan datos para las cifras',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            const Text(
+                'Complétalos más abajo, en el perfil solar y en los supuestos.',
+                style: TextStyle(fontSize: 12, color: T.ink45)),
+            const SizedBox(height: 6),
+            for (final m in items)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('· $m',
+                    style: const TextStyle(fontSize: 12, color: T.ink70)),
+              ),
+          ],
+        ),
+      );
 
   Widget _hero(Project p, DashboardSummary s) {
     final archetype = Archetype
@@ -324,7 +364,7 @@ class _NumbersScreenState extends State<NumbersScreen> {
         ),
       );
 
-  Widget _kpis(Project p, DashboardSummary s) {
+  Widget _kpis(Project p, DashboardSummary s, {required bool priced}) {
     const gap = SizedBox(width: 12, height: 12);
     final payback = s.paybackYears;
     final energy = _tile(const Key('kpi-energy'), 'energía', [
@@ -372,7 +412,8 @@ class _NumbersScreenState extends State<NumbersScreen> {
     return Column(children: [
       pair(energy, yieldTile),
       gap,
-      pair(paybackTile, coverageTile),
+      // Sin tarifa o sin costo el retorno no se conoce: no se muestra.
+      priced ? pair(paybackTile, coverageTile) : coverageTile,
     ]);
   }
 

@@ -22,7 +22,7 @@ Future<void> _mount(WidgetTester tester, Size size, Project project) async {
 
 void main() {
   testWidgets('phone width renders the dashboard', (tester) async {
-    await _mount(tester, const Size(360, 800), dashboardProject());
+    await _mount(tester, const Size(360, 800), dashboardProject(priced: true));
 
     expect(tester.takeException(), isNull);
     expect(find.text('Números'), findsOneWidget);
@@ -43,7 +43,8 @@ void main() {
   });
 
   testWidgets('wide layout puts the hero beside the figures', (tester) async {
-    await _mount(tester, const Size(1200, 900), dashboardProject());
+    await _mount(
+        tester, const Size(1200, 900), dashboardProject(priced: true));
 
     expect(tester.takeException(), isNull);
     final hero = tester.getTopLeft(find.byKey(const Key('dashboard-hero')));
@@ -70,7 +71,7 @@ void main() {
 
   testWidgets('loan adds the monthly payment to the savings card',
       (tester) async {
-    final p = dashboardProject()..finance.loanTermMonths = 60;
+    final p = dashboardProject(priced: true)..finance.loanTermMonths = 60;
     await _mount(tester, const Size(360, 8000), p);
 
     expect(
@@ -80,5 +81,39 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('unpriced project lists what is missing instead of money',
+      (tester) async {
+    await _mount(tester, const Size(360, 8000), dashboardProject());
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('numbers-missing')), findsOneWidget);
+    expect(find.textContaining('Falta el costo por Wp del sistema.'),
+        findsOneWidget);
+    expect(find.byKey(const Key('savings-card')), findsNothing);
+    expect(find.byKey(const Key('kpi-payback')), findsNothing);
+    expect(find.byKey(const Key('kpi-energy')), findsOneWidget);
+    expect(find.byType(MonthlyBars), findsOneWidget);
+    expect(find.text('Tarifa por kWh'), findsOneWidget);
+  });
+
+  testWidgets('no solar site hides the energy figures', (tester) async {
+    await _mount(tester, const Size(360, 8000),
+        dashboardProject(withSite: false, priced: true));
+    expect(tester.takeException(), isNull);
+    expect(
+        find.textContaining(
+            'Sin produccion estimada: falta el sitio o los paneles.'),
+        findsOneWidget);
+    expect(find.byKey(const Key('kpi-energy')), findsNothing);
+    expect(find.byType(MonthlyBars), findsNothing);
+    expect(find.byKey(const Key('savings-card')), findsNothing);
+    expect(find.byKey(const Key('dashboard-hero')), findsOneWidget);
+  });
+
+  testWidgets('wide layout: unpriced project fits', (tester) async {
+    await _mount(tester, const Size(1200, 900), dashboardProject());
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('numbers-missing')), findsOneWidget);
   });
 }

@@ -9,6 +9,7 @@ Project dashboardProject({
   double consumption = 6000,
   bool withSite = true,
   int panels = 4,
+  bool priced = false,
 }) {
   const module = PanelModule(
     id: 'ref-1kw',
@@ -45,6 +46,11 @@ Project dashboardProject({
   for (var i = 0; i < panels; i++) {
     project.panels.add(PanelPlacement(
         'f1', Offset(1.5 + i * 2.2, 1), PanelOrientation.portrait));
+  }
+  if (priced) {
+    // Valores de prueba, no de mercado.
+    project.finance.tariffPerKwh = 800;
+    project.finance.costPerWp = 4000;
   }
   return project;
 }
