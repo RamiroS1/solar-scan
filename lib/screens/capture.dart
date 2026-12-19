@@ -9,6 +9,7 @@ import '../services.dart';
 import '../widgets/proposal_sections.dart';
 import '../widgets/satellite_roof_map.dart';
 import 'design.dart';
+import 'shell_scope.dart';
 
 /// Captura del faldón. El contorno se dibuja y después se edita: vértices,
 /// figura completa y obstáculos usan [OutlineEditor].
@@ -842,6 +843,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('El acomodo de paneles se recalculó.'),
       ));
+    }
+    if (ShellScope.maybeOf(context) != null) {
+      // En la pestaña Diseño la raíz pasa sola a Distribución; si se llegó
+      // desde «Volver a medir», se cierra Captura.
+      final nav = Navigator.of(context);
+      if (nav.canPop()) nav.pop();
+      return;
     }
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const DesignScreen()));

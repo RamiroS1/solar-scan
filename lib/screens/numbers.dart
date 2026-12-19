@@ -18,7 +18,9 @@ import '../widgets/loss_editor.dart';
 import '../widgets/project_hero.dart';
 import '../widgets/proposal_sections.dart';
 import '../widgets/solar_profile_form.dart';
+import '../widgets/pill_nav.dart';
 import 'proposal.dart';
+import 'shell_scope.dart';
 
 class NumbersScreen extends StatefulWidget {
   const NumbersScreen({super.key});
@@ -222,8 +224,12 @@ class _NumbersScreenState extends State<NumbersScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
                 child: Primary(
                   label: 'Armar propuesta',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const ProposalScreen())),
+                  onTap: () {
+                    final shell = ShellScope.maybeOf(context);
+                    if (shell != null) return shell.go(ShellTab.proposal);
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const ProposalScreen()));
+                  },
                 ),
               ),
             ],

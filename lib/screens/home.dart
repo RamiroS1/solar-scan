@@ -9,7 +9,9 @@ import '../painters.dart';
 import '../widgets/dashboard_charts.dart';
 import '../widgets/project_hero.dart';
 import '../widgets/project_list.dart';
+import '../widgets/pill_nav.dart';
 import 'projects.dart';
+import 'shell_scope.dart';
 
 /// Inicio: tablero del proyecto actual y, debajo, la lista de proyectos.
 /// Todas las cifras salen de [DashboardSummary]; sin paneles no hay cifras.
@@ -30,8 +32,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void _newProject() {
     final custom = widget.onNewProject;
     if (custom != null) return custom();
-    Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute(builder: (_) => const NewProjectScreen()));
+    final shell = ShellScope.maybeOf(context);
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+        builder: (_) => NewProjectScreen(
+            onCreated:
+                shell == null ? null : () => shell.go(ShellTab.design))));
   }
 
   @override
@@ -69,8 +74,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 72,
                 decoration:
                     const BoxDecoration(color: T.ink, shape: BoxShape.circle),
-                child: const Icon(Icons.wb_sunny_rounded,
-                    size: 36, color: T.sun),
+                child:
+                    const Icon(Icons.wb_sunny_rounded, size: 36, color: T.sun),
               ),
               const SizedBox(height: 18),
               const Text('Todavía no hay proyectos',
@@ -245,8 +250,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 format: (v) => v.toStringAsFixed(1), unit: 'años', size: 40)
           else
             Text('No se recupera en ${s.horizonYears} años',
-                style: const TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w700)),
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         ],
       ),
     );
