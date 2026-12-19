@@ -132,6 +132,8 @@ class _Tab extends StatelessWidget {
       button: true,
       selected: active,
       label: tab.label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: showLabel ? pill : Tooltip(message: tab.label, child: pill),
     );
   }

@@ -120,8 +120,12 @@ class _HomeShellState extends State<HomeShell> implements ShellController {
                     : null,
               ),
             ),
+            // Contenedor propio: la barrera de las rutas de cada pestaña
+            // bloquea la semántica pintada antes y escondería la barra.
             Expanded(
-              child: IndexedStack(
+              child: Semantics(
+                container: true,
+                child: IndexedStack(
                 index: _current.index,
                 children: [
                   for (final t in ShellTab.values)
@@ -133,6 +137,7 @@ class _HomeShellState extends State<HomeShell> implements ShellController {
                           )
                         : const SizedBox.shrink(),
                 ],
+                ),
               ),
             ),
           ]),

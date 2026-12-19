@@ -192,6 +192,16 @@ void main() {
     expect(_shell(tester, HomeScreen).current, ShellTab.home);
   });
 
+  testWidgets('tabs stay in the semantics tree for screen readers',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await _mount(tester, [dashboardProject()], size: const Size(360, 800));
+    for (final t in ShellTab.values) {
+      expect(find.semantics.byLabel(t.label), findsOneWidget, reason: t.name);
+    }
+    handle.dispose();
+  });
+
   testWidgets('phone width: every tab renders without overflow',
       (tester) async {
     await _mount(tester, [_designable()], size: const Size(360, 800));
