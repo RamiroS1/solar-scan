@@ -8,10 +8,10 @@ import '../scene3d/scene_view.dart';
 /// Posiciones fijas de las etiquetas alrededor de la casa: dos arriba y dos
 /// abajo, para que a 360 px no se pisen.
 const _spots = [
-  Alignment(-0.92, -0.35),
-  Alignment(0.92, -0.55),
-  Alignment(-0.85, 0.62),
-  Alignment(0.88, 0.45),
+  Alignment(-0.92, -0.02),
+  Alignment(0.92, -0.3),
+  Alignment(-0.85, 0.68),
+  Alignment(0.88, 0.5),
 ];
 
 /// Tarjeta con la casa 3D del proyecto y sus cifras flotando alrededor. No
