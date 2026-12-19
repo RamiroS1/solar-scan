@@ -111,6 +111,32 @@ void main() {
     expect(find.byKey(const Key('home-empty')), findsOneWidget);
   });
 
+  testWidgets('unmeasured project: Numbers asks to measure, no zeros',
+      (tester) async {
+    await _mount(tester, [Project(id: 'a', customer: 'Sin techo')]);
+    await _tab(tester, ShellTab.numbers);
+    expect(find.byType(NumbersScreen), findsNothing);
+    expect(find.byKey(const Key('not-ready')), findsOneWidget);
+    expect(find.text('Mide el techo para ver cifras'), findsOneWidget);
+    await tester.tap(find.text('Ir a Diseño'));
+    await _settle(tester);
+    expect(find.byType(CaptureScreen), findsOneWidget);
+  });
+
+  testWidgets('roof without panels: Propuesta asks to lay them out',
+      (tester) async {
+    await _mount(tester, [dashboardProject(panels: 0)]);
+    await _tab(tester, ShellTab.proposal);
+    expect(find.byType(ProposalScreen), findsNothing);
+    expect(find.text('Acomoda los paneles para ver cifras'), findsOneWidget);
+  });
+
+  testWidgets('no project: Propuesta shows the empty view', (tester) async {
+    await _mount(tester, const []);
+    await _tab(tester, ShellTab.proposal);
+    expect(find.byKey(const Key('no-project')), findsOneWidget);
+  });
+
   testWidgets('switching project rebuilds Numbers for the new one',
       (tester) async {
     final state = await _mount(

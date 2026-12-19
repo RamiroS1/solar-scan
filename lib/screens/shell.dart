@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../account_scope.dart';
 import '../core.dart';
 import '../domain/home_board.dart';
+import '../models.dart';
 import '../painters.dart';
 import '../widgets/pill_nav.dart';
 import 'account.dart';
@@ -161,11 +162,29 @@ class _TabRoot extends StatelessWidget {
               p.facets.isEmpty ? const CaptureScreen() : const DesignScreen(),
         ),
       ShellTab.numbers => KeyedSubtree(
-          key: ValueKey('numbers-${p.id}'), child: const NumbersScreen()),
+          key: ValueKey('numbers-${p.id}'),
+          child: _figuresOr(context, p, shell, const NumbersScreen())),
       _ => KeyedSubtree(
-          key: ValueKey('proposal-${p.id}'), child: const ProposalScreen()),
+          key: ValueKey('proposal-${p.id}'),
+          child: _figuresOr(context, p, shell, const ProposalScreen())),
     };
   }
+}
+
+/// Números y Propuesta solo se muestran con paneles: sin ellos todo saldría
+/// en cero. Usa la misma regla que Inicio.
+Widget _figuresOr(
+    BuildContext context, Project p, ShellController shell, Widget screen) {
+  final st = HomeBoard.resolve(Store.of(context).projects, p).state;
+  if (st == HomeState.ready) return screen;
+  return _EmptyTab(
+    key: const Key('not-ready'),
+    title: st == HomeState.unmeasured
+        ? 'Mide el techo para ver cifras'
+        : 'Acomoda los paneles para ver cifras',
+    action: 'Ir a Diseño',
+    onTap: () => shell.go(ShellTab.design),
+  );
 }
 
 /// Lo que ven Diseño, Números y Propuesta cuando no hay proyecto.
@@ -174,22 +193,41 @@ class NoProjectView extends StatelessWidget {
   const NoProjectView({super.key, required this.onHome});
 
   @override
+  Widget build(BuildContext context) => _EmptyTab(
+        key: const Key('no-project'),
+        title: 'Elige o crea un proyecto en Inicio',
+        action: 'Ir a Inicio',
+        onTap: onHome,
+      );
+}
+
+class _EmptyTab extends StatelessWidget {
+  final String title;
+  final String action;
+  final VoidCallback onTap;
+  const _EmptyTab({
+    super.key,
+    required this.title,
+    required this.action,
+    required this.onTap,
+  });
+
+  @override
   Widget build(BuildContext context) => Ambient(
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Center(
-            key: const Key('no-project'),
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('Elige o crea un proyecto en Inicio',
+                  Text(title,
                       textAlign: TextAlign.center,
-                      style:
-                          TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 18),
-                  Primary(label: 'Ir a Inicio', onTap: onHome),
+                  Primary(label: action, onTap: onTap),
                 ]),
               ),
             ),
