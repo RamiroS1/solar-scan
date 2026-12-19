@@ -4,6 +4,7 @@ import 'package:solarscan/core.dart';
 import 'package:solarscan/models.dart';
 import 'package:solarscan/painters.dart';
 import 'package:solarscan/screens/home.dart';
+import 'package:solarscan/widgets/dashboard_charts.dart';
 
 import 'support/dashboard_project.dart';
 
@@ -148,4 +149,29 @@ void main() {
     expect(find.byKey(const Key('home-missing')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final size in const [Size(360, 800), Size(1280, 800)]) {
+    testWidgets('floating labels clear the hero text at ${size.width}',
+        (tester) async {
+      await _mount(tester, [dashboardProject(priced: true)], size: size);
+      final text = [
+        tester.getRect(_inHero('Buenas tardes')),
+        tester.getRect(_inHero('Tablero')),
+        tester.getRect(find.byType(CountUp).first),
+        tester.getRect(find.byKey(const Key('home-switch'))),
+      ];
+      for (var i = 0; i < 3; i++) {
+        final label = tester.getRect(find.byKey(Key('hero-label-$i')));
+        for (final t in text) {
+          expect(label.overlaps(t), isFalse, reason: 'label $i vs $t');
+        }
+        final hero = tester.getRect(find.byKey(const Key('home-hero')));
+        expect(hero.intersect(label), label, reason: 'label $i inside hero');
+        for (var j = i + 1; j < 3; j++) {
+          final other = tester.getRect(find.byKey(Key('hero-label-$j')));
+          expect(label.overlaps(other), isFalse, reason: 'label $i vs $j');
+        }
+      }
+    });
+  }
 }

@@ -63,18 +63,24 @@ class PillNav extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        GestureDetector(
-          key: const Key('nav-account'),
+        Semantics(
+          button: true,
+          label: 'Cuenta',
+          excludeSemantics: true,
           onTap: onAccount,
-          child: Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-                gradient: T.gradient, shape: BoxShape.circle),
-            child: const Text('C',
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w700)),
+          child: GestureDetector(
+            key: const Key('nav-account'),
+            onTap: onAccount,
+            child: Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                  gradient: T.gradient, shape: BoxShape.circle),
+              child: const Text('C',
+                  style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w700)),
+            ),
           ),
         ),
       ]),
@@ -151,8 +157,8 @@ class _Logo extends StatelessWidget {
             width: 32,
             height: 32,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-                color: T.ink, shape: BoxShape.circle),
+            decoration:
+                const BoxDecoration(color: T.ink, shape: BoxShape.circle),
             child: const Icon(Icons.wb_sunny_rounded, size: 18, color: T.sun),
           ),
           if (wide) ...[

@@ -68,4 +68,11 @@ void main() {
     await tester.tap(find.byKey(const Key('nav-account')));
     expect(taps, 1);
   });
+
+  testWidgets('account circle is announced as Cuenta', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _mount(tester, const Size(360, 800), onAccount: () {});
+    expect(find.semantics.byLabel('Cuenta'), findsOneWidget);
+    handle.dispose();
+  });
 }
