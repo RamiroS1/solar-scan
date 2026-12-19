@@ -108,4 +108,25 @@ void main() {
     expect(state.current, p);
     expect(calls, 1);
   });
+
+  group('missing', () {
+    test('unpriced project lists tariff and cost', () {
+      final p = dashboardProject();
+      final m = HomeBoard.missing(p, DashboardSummary.of(p));
+      expect(m, hasLength(2));
+      expect(m.any((e) => e.contains('tarifa')), isTrue);
+      expect(m, contains('Falta el costo por Wp del sistema.'));
+    });
+
+    test('no site: says there is no production', () {
+      final p = dashboardProject(withSite: false, priced: true);
+      expect(HomeBoard.missing(p, DashboardSummary.of(p)),
+          ['Sin produccion estimada: falta el sitio o los paneles.']);
+    });
+
+    test('priced project with site: nothing missing', () {
+      final p = dashboardProject(priced: true);
+      expect(HomeBoard.missing(p, DashboardSummary.of(p)), isEmpty);
+    });
+  });
 }

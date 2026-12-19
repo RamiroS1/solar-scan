@@ -1,5 +1,6 @@
 import '../models.dart';
 import 'dashboard_summary.dart';
+import 'proposal_readiness.dart';
 
 /// Qué puede mostrar Inicio.
 enum HomeState { empty, unmeasured, unpacked, ready }
@@ -24,6 +25,11 @@ class HomeBoard {
     if (p.panels.isEmpty) return HomeView(p, HomeState.unpacked);
     return HomeView(p, HomeState.ready);
   }
+
+  /// Datos que faltan para mostrar cifras de dinero o producción. Usa la
+  /// misma regla que bloquea la propuesta, para no mostrar ceros.
+  static List<String> missing(Project p, DashboardSummary s) =>
+      ProposalReadiness.missing(p, annualKwh: s.annualKwh);
 
   static String greeting(DateTime t) {
     if (t.hour >= 5 && t.hour < 12) return 'Buenos días';

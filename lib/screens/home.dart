@@ -104,26 +104,36 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     final s = DashboardSummary.of(p);
     final cur = p.finance.currency;
-    final hero = _hero(p, s, wide: wide);
-    final payback = _payback(s);
+    final missing = HomeBoard.missing(p, s);
+    final hasYield = s.annualKwh > 0;
+    final hero = _hero(p, s, wide: wide, showYield: hasYield);
+    // Sin producción no hay cifra honesta que mostrar: solo lo que falta.
+    if (!hasYield) return Column(children: [hero, gap, _missing(missing)]);
+    final priced = missing.isEmpty;
+    final money = priced ? _payback(s) : _missing(missing);
     final coverage = _coverage(s);
     final monthly = _monthly(s);
-    final savings = _savings(s, cur);
     if (!wide) {
       return Column(children: [
         hero,
         gap,
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: payback),
-            gap,
-            Expanded(child: coverage),
-          ]),
-        ),
+        if (priced)
+          IntrinsicHeight(
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: money),
+              gap,
+              Expanded(child: coverage),
+            ]),
+          )
+        else ...[
+          money,
+          gap,
+          coverage,
+        ],
         gap,
         monthly,
-        gap,
-        savings,
+        if (priced) ...[gap, _savings(s, cur)],
       ]);
     }
     return Column(children: [
@@ -132,21 +142,44 @@ class _HomeScreenState extends State<HomeScreen> {
         gap,
         Expanded(
           flex: 4,
-          child: Column(children: [payback, gap, coverage]),
+          child: Column(children: [money, gap, coverage]),
         ),
       ]),
       gap,
-      IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(flex: 6, child: monthly),
-          gap,
-          Expanded(flex: 5, child: savings),
-        ]),
-      ),
+      if (priced)
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(flex: 6, child: monthly),
+            gap,
+            Expanded(flex: 5, child: _savings(s, cur)),
+          ]),
+        )
+      else
+        monthly,
     ]);
   }
 
-  Widget _hero(Project p, DashboardSummary? s, {required bool wide}) {
+  /// Lo que falta para ver retorno y ahorro, en lugar de ceros.
+  Widget _missing(List<String> items) => Glass(
+        key: const Key('home-missing'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Faltan datos para las cifras',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            for (final m in items)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('· $m',
+                    style: const TextStyle(fontSize: 12, color: T.ink70)),
+              ),
+          ],
+        ),
+      );
+
+  Widget _hero(Project p, DashboardSummary? s,
+      {required bool wide, bool showYield = true}) {
     final now = (widget.now ?? DateTime.now)();
     return ProjectHero(
       key: const Key('home-hero'),
@@ -191,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -.3)),
-          if (s != null) ...[
+          if (s != null && showYield) ...[
             const SizedBox(height: 6),
             SizedBox(
               width: wide ? 320 : 200,

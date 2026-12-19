@@ -62,7 +62,7 @@ void main() {
   });
 
   testWidgets('phone width shows the whole dashboard', (tester) async {
-    await _mount(tester, [dashboardProject()]);
+    await _mount(tester, [dashboardProject(priced: true)]);
     expect(_inHero('Buenas tardes'), findsOneWidget);
     expect(_inHero('Tablero'), findsOneWidget);
     expect(find.textContaining('kWh/año', findRichText: true), findsWidgets);
@@ -75,7 +75,8 @@ void main() {
 
   testWidgets('desktop puts the payback card beside the hero',
       (tester) async {
-    await _mount(tester, [dashboardProject()], size: const Size(1280, 800));
+    await _mount(tester, [dashboardProject(priced: true)],
+        size: const Size(1280, 800));
     final hero = tester.getTopLeft(find.byKey(const Key('home-hero')));
     final payback = tester.getTopLeft(find.byKey(const Key('home-payback')));
     expect((hero.dy - payback.dy).abs(), lessThan(1));
@@ -97,6 +98,8 @@ void main() {
         tester, [dashboardProject(), Project(id: 'b', customer: 'Otro')]);
     expect(_inHero('Tablero'), findsOneWidget);
     await _reach(tester, 'project-b');
+    await tester.ensureVisible(find.byKey(const Key('project-b')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('project-b')));
     await tester.pumpAndSettle();
     expect(state.current?.id, 'b');
@@ -104,12 +107,45 @@ void main() {
   });
 
   testWidgets('no declared consumption says so', (tester) async {
-    await _mount(tester, [dashboardProject(consumption: 0)]);
+    await _mount(tester, [dashboardProject(consumption: 0, priced: true)]);
     await _reach(tester, 'home-coverage');
     expect(
         find.descendant(
             of: find.byKey(const Key('home-coverage')),
             matching: find.text('Sin consumo declarado')),
         findsOneWidget);
+  });
+
+  testWidgets('unpriced project lists what is missing instead of zeros',
+      (tester) async {
+    await _mount(tester, [dashboardProject()]);
+    await _reach(tester, 'home-missing');
+    expect(find.textContaining('Falta el costo por Wp del sistema.'),
+        findsOneWidget);
+    expect(find.byKey(const Key('home-payback')), findsNothing);
+    expect(find.byKey(const Key('home-savings')), findsNothing);
+    expect(find.textContaining('No se recupera'), findsNothing);
+    await _reach(tester, 'home-monthly');
+    expect(find.byKey(const Key('home-coverage')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no production: hero hides the kWh figure', (tester) async {
+    await _mount(tester, [dashboardProject(withSite: false, priced: true)]);
+    expect(find.textContaining('kWh/año', findRichText: true), findsNothing);
+    expect(_inHero('4.00 kWp'), findsOneWidget);
+    await _reach(tester, 'home-missing');
+    expect(
+        find.textContaining(
+            'Sin produccion estimada: falta el sitio o los paneles.'),
+        findsOneWidget);
+    expect(find.byKey(const Key('home-monthly')), findsNothing);
+  });
+
+  testWidgets('desktop: unpriced project fits without overflow',
+      (tester) async {
+    await _mount(tester, [dashboardProject()], size: const Size(1280, 800));
+    expect(find.byKey(const Key('home-missing')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
