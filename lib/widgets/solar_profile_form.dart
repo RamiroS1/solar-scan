@@ -254,7 +254,7 @@ class _SolarProfileFormState extends State<SolarProfileForm> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Toca el mapa para dejar el pin. Las teselas son de calles; la foto satelital del techo viene después.',
+          'Toca el mapa para dejar el pin. Las teselas son de calles; la foto satelital del techo viene después. Mapa y direcciones © OpenStreetMap.',
           style: TextStyle(fontSize: 11.5, color: T.ink70),
         ),
         if (outside) ...[
