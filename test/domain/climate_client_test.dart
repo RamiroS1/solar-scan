@@ -104,6 +104,98 @@ void main() {
     expect(ClimateCache.keyFor(4.711, -74.072), '4.71,-74.07');
   });
 
+  group('address lookup when the backend fails', () {
+    final photonBody =
+        File('supabase/fixtures/photon.json').readAsStringSync();
+
+    ClimateClient client(
+      Future<ClimateResponse> Function(Uri uri, Map<String, String> headers)
+          answer, {
+      List<Uri>? calls,
+    }) =>
+        ClimateClient(
+          baseUrl: 'https://example.supabase.co',
+          apiKey: 'anon',
+          get: (uri, {headers}) {
+            calls?.add(uri);
+            return answer(uri, headers ?? const {});
+          },
+        );
+
+    test('asks Photon from the device, inside Colombia and without the key',
+        () async {
+      final calls = <Uri>[];
+      late Map<String, String> photonHeaders;
+      final hit = await client((uri, headers) async {
+        if (uri.host == 'example.supabase.co') {
+          return const ClimateResponse(
+              502, '{"error":"Nominatim 403 y Photon 403"}');
+        }
+        photonHeaders = headers;
+        return ClimateResponse(200, photonBody);
+      }, calls: calls)
+          .geocode(' Valledupar ');
+
+      expect(hit.latitude, closeTo(10.4651733, 1e-6));
+      expect(hit.longitude, closeTo(-73.2529512, 1e-6));
+      expect(hit.label, 'Valledupar, Cesar, Colombia');
+      expect(calls.map((u) => u.host),
+          ['example.supabase.co', 'photon.komoot.io']);
+      expect(calls.last.queryParameters['q'], 'Valledupar');
+      expect(calls.last.queryParameters['bbox'], '-81.8,-4.3,-66.8,13.5');
+      expect(photonHeaders.keys.map((k) => k.toLowerCase()), ['accept']);
+    });
+
+    test('a backend that answers is the only one asked', () async {
+      final calls = <Uri>[];
+      final hit = await client(
+              (uri, _) async => ClimateResponse(200, geocodeBody),
+              calls: calls)
+          .geocode('Bogotá');
+      expect(hit.label, contains('Bogotá'));
+      expect(calls, hasLength(1));
+    });
+
+    test('an unreadable backend page also falls back', () async {
+      final hit = await client((uri, _) async =>
+          uri.host == 'photon.komoot.io'
+              ? ClimateResponse(200, photonBody)
+              : const ClimateResponse(502, '<html>Bad gateway</html>'))
+          .geocode('Valledupar');
+      expect(hit.label, 'Valledupar, Cesar, Colombia');
+    });
+
+    test('results outside Colombia are skipped', () async {
+      const abroad = '{"features":[{"properties":{"countrycode":"VE",'
+          '"name":"Maracaibo"},"geometry":{"coordinates":[-71.6,10.6]}}]}';
+      await expectLater(
+        client((uri, _) async => uri.host == 'photon.komoot.io'
+                ? const ClimateResponse(200, abroad)
+                : const ClimateResponse(502, '{"error":"x"}'))
+            .geocode('Maracaibo'),
+        throwsA(isA<ClimateException>().having(
+            (e) => e.message, 'message', 'Sin resultados en Colombia')),
+      );
+    });
+
+    test('when both fail the message says what to do instead', () async {
+      for (final photon in <Future<ClimateResponse> Function()>[
+        () async => const ClimateResponse(403, 'Forbidden'),
+        () async => const ClimateResponse(200, 'not json'),
+        () async => throw const SocketException('sin red'),
+      ]) {
+        await expectLater(
+          client((uri, _) async => uri.host == 'photon.komoot.io'
+                  ? await photon()
+                  : const ClimateResponse(502, '{"error":"Nominatim 403"}'))
+              .geocode('Bogotá'),
+          throwsA(isA<ClimateException>().having((e) => e.message, 'message',
+              allOf(contains('latitud'), isNot(contains('403'))))),
+        );
+      }
+    });
+  });
+
   test('without network and without cache the lookup fails', () async {
     final client = ClimateClient(
       baseUrl: 'https://example.supabase.co',

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'locale_config.dart';
+import 'photon_geocoder.dart';
 import 'solar_site.dart';
 
 /// Fallo al leer geocodificación o irradiancia. El mensaje se puede mostrar.
@@ -85,13 +87,42 @@ class ClimateClient {
 
   bool get isConfigured => baseUrl.isNotEmpty && apiKey.isNotEmpty;
 
+  /// Pregunta al backend, que guarda cada dirección. Si falla, consulta
+  /// Photon desde el dispositivo.
   Future<GeocodeHit> geocode(String query) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
       throw const ClimateException('Escribe una dirección');
     }
-    final json = await _call('geocode', {'q': trimmed});
-    return geocodeFromJson(json);
+    try {
+      return geocodeFromJson(await _call('geocode', {'q': trimmed}));
+    } catch (_) {
+      return _geocodeFromDevice(trimmed);
+    }
+  }
+
+  Future<GeocodeHit> _geocodeFromDevice(String address) async {
+    final GeocodeHit? hit;
+    try {
+      // Sin la llave del backend. Solo `Accept`: otra cabecera haría que el
+      // navegador pida permiso antes (CORS).
+      final response = await get(PhotonGeocoder.uri(address),
+          headers: const {'Accept': 'application/json'});
+      if (response.status != 200) {
+        throw ClimateException('Photon ${response.status}');
+      }
+      hit = PhotonGeocoder.firstHit(jsonDecode(response.body));
+    } catch (_) {
+      throw const ClimateException(
+        'No se pudo buscar la dirección. Escribe la latitud y la longitud, '
+        'o toca el mapa.',
+      );
+    }
+    if (hit == null) {
+      throw ClimateException(
+          'Sin resultados en ${LocaleConfig.current.countryName}');
+    }
+    return hit;
   }
 
   /// Pide la serie. Si la red falla y hay caché de esa coordenada, la devuelve.

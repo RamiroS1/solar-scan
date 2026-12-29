@@ -66,7 +66,7 @@ La app funciona con valores colombianos sin tener un país escrito en las fórmu
 
 ## R2. Irradiancia por ubicación
 
-Tres entradas, todas terminan en latitud y longitud: dirección geocodificada, coordenadas escritas, pin en el mapa. Fuente principal PVGIS 5.3 `MRcalc`; respaldo NASA POWER; caché por coordenada redondeada a 0,01°. Las consultas salen de un backend, no del navegador. `SizingHints` deja de usar 1.500 kWh/kWp fijos. El usuario puede sobrescribir los 12 GHI y eso se marca como ajuste manual.
+Tres entradas, todas terminan en latitud y longitud: dirección geocodificada, coordenadas escritas, pin en el mapa. Fuente principal PVGIS 5.3 `MRcalc`; respaldo NASA POWER; caché por coordenada redondeada a 0,01°. Las consultas salen de un backend, no del navegador; la única excepción es la dirección, cuando el backend no la puede resolver (ver "Geocodificación"). `SizingHints` deja de usar 1.500 kWh/kWp fijos. El usuario puede sobrescribir los 12 GHI y eso se marca como ajuste manual.
 
 Aceptación: Bogotá (4,711 / −74,072) y Valledupar (10,463 / −73,253), con el mismo techo y los mismos paneles, dan GHI anual y kWh/año distintos. Parsers con una respuesta grabada. Sin red se usa la caché; sin caché, los valores a mano. El PDF muestra fuente y fecha.
 
@@ -123,7 +123,7 @@ Aceptación: 5 bombillos de 10 W por 5 h y una nevera de 150 W por 8 h dan 1.450
 | Metros locales | Radio ecuatorial WGS84, 6.378.137 m. Origen: latitud y longitud del proyecto. x al este, y al norte |
 | Calibración | Un lado conocido escala toda la figura. El vértice inicial de ese lado queda fijo |
 | Sombras | Haz directo, plano horizontal, paso 0,5 m. Ver R3. La altura del obstáculo la escribe el instalador; el defecto al dibujarlo es 1 m |
-| Geocodificación | Nominatim detrás del backend, limitado a Colombia. Si Nominatim responde error (403 desde las Edge Functions) o sin resultados, Photon (komoot) con la caja de Colombia. Las dos fuentes son OpenStreetMap y no resuelven bien la placa colombiana (`Calle 80 # 70-10`): el pin en el mapa es el ajuste final |
+| Geocodificación | Nominatim detrás del backend, limitado a Colombia. Si Nominatim responde error (403 desde las Edge Functions) o sin resultados, Photon (komoot) con la caja de Colombia. Photon también responde 403 a las Edge Functions, así que, si el backend falla, la app consulta Photon desde el dispositivo, una vez por toque de «Buscar dirección» y sin enviar la llave del backend. Las dos fuentes son OpenStreetMap y no resuelven bien la placa colombiana (`Calle 80 # 70-10`): el pin en el mapa es el ajuste final |
 | Backend | Supabase: Postgres, Auth y Edge Functions, en `supabase/` |
 | Plataformas | Android y web |
 | Sistema | Solo conectado a red |
